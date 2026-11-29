@@ -1,3 +1,25 @@
+# Canonical URL and sitemap alignment (2026-11-29)
+
+Branch `fix/seo-canonical-url`, off main at `a12a5705`. Standard tier: four files and no new contract. It answers the preflight scan's "prod missing: canonical" warning.
+
+Production serves `/about` and `/about/` as two 200 pages with the same HTML, and it answers every unknown path with the root page and a 200. The sitemap lists `/about`, but `trailingSlash: true` makes Next emit `/about/` for `og:url`, so the sitemap's "no-trailing-slash convention" never reached the served HTML.
+
+- [x] Red: `tests/e2e/canonical-url.spec.ts` loads pages with JavaScript off. It expects one canonical link per page, the root page's canonical on unknown paths (export only), and each sitemap URL to be its page's canonical. All six cases failed on the pre-change export with zero canonical links.
+- [x] Green: `alternates: { canonical: "./" }` in the root metadata. Next resolves `./` against each route and adds the trailing slash. Five cases passed; the sitemap case then failed on `/about` against `/about/`.
+- [x] `public/sitemap.xml` lists `/about/`, and its comment says why.
+- [x] `app/README.md` names `alternates` in the metadata line.
+- [x] Gates: unit suite (388 files, 5,351 tests), both typechecks, lint, shape, knip, `build:e2e`. On the export, the new spec plus `about` and `first-time-redirect` pass on all three browsers (27 tests). On the dev server, five pass and the export-only case skips.
+- [x] Local only, not committed: `preflight.yml` (gitignored) turns off `healthEndpoint`, since a static export has no `/health`.
+
+Note: `out/404.html` names `/_not-found/` as canonical. Production never serves that file for unknown paths (they get the root page, byte for byte), and `not-found.tsx` is a client component, so it can't export metadata. Left alone.
+
+## Resuming From Here
+
+- **Done:** the fix, its test, and every local gate, committed on `fix/seo-canonical-url`.
+- **Next:** push and open a PR when the owner asks. After deploy, curl `https://gsd.vinny.dev/about/` for the canonical link and rerun the preflight scan.
+- **Blocked:** nothing.
+- **Assumptions:** the sitemap's `lastmod` stays at 2026-06-25, since the page content didn't change. `.well-known/oauth-protected-resource` keeps its `/about` policy link; that file isn't a canonical claim.
+
 # Pin the MCP dispatcher's tool-to-handler routing (2026-11-26)
 
 Branch `claude/affectionate-hypatia-wlmc1x`, off main at `f59395f`. Standard tier: one new test file and no production change.
