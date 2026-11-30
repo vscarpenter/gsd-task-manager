@@ -1,3 +1,25 @@
+# Canonical URL and sitemap alignment (2026-11-29)
+
+Branch `fix/seo-canonical-url`, off main at `a12a5705`. Standard tier: four files and no new contract. It answers the preflight scan's "prod missing: canonical" warning.
+
+Production serves `/about` and `/about/` as two 200 pages with the same HTML, and it answers every unknown path with the root page and a 200. The sitemap lists `/about`, but `trailingSlash: true` makes Next emit `/about/` for `og:url`, so the sitemap's "no-trailing-slash convention" never reached the served HTML.
+
+- [x] Red: `tests/e2e/canonical-url.spec.ts` loads pages with JavaScript off. It expects one canonical link per page, the root page's canonical on unknown paths (export only), and each sitemap URL to be its page's canonical. All six cases failed on the pre-change export with zero canonical links.
+- [x] Green: `alternates: { canonical: "./" }` in the root metadata. Next resolves `./` against each route and adds the trailing slash. Five cases passed; the sitemap case then failed on `/about` against `/about/`.
+- [x] `public/sitemap.xml` lists `/about/`, and its comment says why.
+- [x] `app/README.md` names `alternates` in the metadata line.
+- [x] Gates: unit suite (388 files, 5,351 tests), both typechecks, lint, shape, knip, `build:e2e`. On the export, the new spec plus `about` and `first-time-redirect` pass on all three browsers (27 tests). On the dev server, five pass and the export-only case skips.
+- [x] Local only, not committed: `preflight.yml` (gitignored) turns off `healthEndpoint`, since a static export has no `/health`.
+
+Note: `out/404.html` names `/_not-found/` as canonical. Production never serves that file for unknown paths (they get the root page, byte for byte), and `not-found.tsx` is a client component, so it can't export metadata. Left alone.
+
+## Resuming From Here
+
+- **Done:** the fix, its test, and every local gate, committed on `fix/seo-canonical-url`.
+- **Next:** push and open a PR when the owner asks. After deploy, curl `https://gsd.vinny.dev/about/` for the canonical link and rerun the preflight scan.
+- **Blocked:** nothing.
+- **Assumptions:** the sitemap's `lastmod` stays at 2026-06-25, since the page content didn't change. `.well-known/oauth-protected-resource` keeps its `/about` policy link; that file isn't a canonical claim.
+
 # Pin the MCP dispatcher's tool-to-handler routing (2026-11-26)
 
 Branch `claude/affectionate-hypatia-wlmc1x`, off main at `f59395f`. Standard tier: one new test file and no production change.
@@ -46,6 +68,7 @@ Non-trivial tier, seven PRs. Spec: `tasks/spec.md`, "Move the MCP server to SDK 
 ## Resuming From Here
 
 - **Done:** the seven-PR plan is complete. gsd-mcp-server 2.0.0 is on npm. The ledger is distilled into `tasks/lessons.md` (2026-11-27 entry). App v15.2.0 shipped on 2026-11-27: #810 merged as `d346f9d1`, tag `v15.2.0` on that commit, deploy run 45971762975 green, GitHub release created. Production serves `CACHE_VERSION` 15.2.0, the About page and `/index.md` pin `gsd-mcp-server@2.0.0`, and the discovery card reads 2.0.0 with `"resources": true`.
+- **What's New sync (2026-11-27):** web #811 (`4b37e5e1`) added the Android 0.12.0 entry to the authority, and iOS #114 copied the file. Both files have md5 `26d0deaac598d044c971931de4de4d9f`. The Android copy is commit `07f606b` on the local gsd-android branch `docs/whats-new-sync-15.2.0` (worktree `GSD/wt/android-whats-new-sync`), based on the owner's unpushed `release/0.12.0`. Open its PR into `release/0.12.0` once that branch is pushed.
 - **Next:** nothing in this plan. `main` CI on `52a4fc2b` had one Chromium e2e failure at `Install chromium` (a 403 from the runner's `packages.microsoft.com` apt source); one rerun passed (CI attempt 2), so every workflow on `52a4fc2b` is green. The README tree still lists `api/` as a legacy client and `analytics.ts` as a re-export, both removed in #791 (small doc follow-up).
 - **Blocked:** nothing. SonarCloud passed #808 and #809 with 0 new issues.
 - **Assumptions:** skill bodies start as one line in cycle 1; cycle 2's test drives the guidance.

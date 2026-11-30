@@ -171,6 +171,10 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_BASE_URL || "https://gsd.vinny.dev"),
+  // Next resolves "./" against each route and adds the trailing slash that
+  // trailingSlash requires. Production serves the root page for unknown paths,
+  // so those URLs name "/" as canonical too.
+  alternates: { canonical: "./" },
   title: "GSD Task Manager",
   description: "Prioritize what matters with a privacy-first Eisenhower matrix.",
   manifest: "/manifest.json",

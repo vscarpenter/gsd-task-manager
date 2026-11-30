@@ -5,7 +5,7 @@ This is the Next.js App Router root. `layout.tsx` defines the page metadata, the
 
 ## Interface
 - `RootLayout` (`layout.tsx`, default export): renders `<html>` and `<body>`, and wraps `children` in the private `AppProviders`.
-- `metadata` (`layout.tsx`, named export): title, description, manifest, icons, `openGraph`, and `twitter`. `metadataBase` uses `NEXT_PUBLIC_BASE_URL` or `https://gsd.vinny.dev`.
+- `metadata` (`layout.tsx`, named export): title, description, manifest, icons, `openGraph`, `twitter`, and `alternates`. `metadataBase` uses `NEXT_PUBLIC_BASE_URL` or `https://gsd.vinny.dev`. `alternates.canonical` is `./`, so each route names its own URL, with a trailing slash, as canonical.
 - `viewport` (`layout.tsx`, named export): device width, `maximumScale: 5`, `userScalable: true`, and light and dark theme colors.
 - `AppProviders` (`layout.tsx`, private) nests `ErrorBoundary`, `ThemeProvider`, then `TooltipProvider`.
 - Inside `TooltipProvider`, `ResetLockGate` holds `ClientLayout`, `FirstTimeRedirect`, `OnboardingGate`, and `WebMcpRegister`.
