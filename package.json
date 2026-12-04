@@ -1,6 +1,6 @@
 {
 	"name": "gsd-taskmanager",
-	"version": "15.2.0",
+	"version": "15.2.5",
 	"packageManager": "bun@1.4.4",
 	"private": true,
 	"type": "module",
@@ -107,7 +107,7 @@
 		"browserslist": "4.29.5",
 		"caniuse-lite": "1.0.30001809",
 		"flatted": "3.4.4",
-		"minimatch": "11.0.5",
+		"minimatch": "11.0.8",
 		"postcss": "8.5.33",
 		"sharp": "0.35.5",
 		"source-map-js": "1.2.2",
