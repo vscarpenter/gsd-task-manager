@@ -386,7 +386,7 @@ describe('security hardening scripts and workflows', () => {
     expect(rootPackage.overrides.browserslist).toBe('4.29.5');
     expect(rootPackage.overrides.vite).toBe('8.3.8');
     expect(rootPackage.overrides['@babel/core']).toBe('7.29.13');
-    expect(rootPackage.overrides.minimatch).toBe('11.0.5');
+    expect(rootPackage.overrides.minimatch).toBe('11.0.8');
     expect(rootPackage.overrides['source-map-js']).toBe('1.2.2');
     expect(rootPackage.devDependencies.vite).toBe('8.3.8');
     expect(rootPackage.devDependencies.rimraf).toBe('6.1.4');
