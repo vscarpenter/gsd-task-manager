@@ -6,6 +6,7 @@ paths:
   - lib/sync/**
   - lib/schema.ts
   - lib/db.ts
+  - lib/db-migrations.ts
   - scripts/setup-pocketbase-collections.sh
   - packages/mcp-server/src/tools/**
 ---
@@ -50,8 +51,8 @@ Do NOT invoke for local-only Dexie fields (those don't need the PB layers).
 - Run the script against `https://api.vinny.io` (requires `_superusers` admin auth — endpoint is `/api/collections/_superusers/auth-with-password`, not `/api/admins/`).
 - Verify the field appears in PB admin UI before continuing.
 
-### 4. Bump Dexie version — `lib/db.ts`
-- Increment the version (read the latest `version(...)` call in `lib/db.ts`; `CLAUDE.md` tracks the current number).
+### 4. Bump Dexie version — `lib/db-migrations.ts`
+- Read the latest `database.version(...)` call in `lib/db-migrations.ts` and register the next version there.
 - Add the field to the relevant table schema.
 - If the field is indexed locally, add it to the index list.
 - Write a migration block if existing rows need backfill (use `upgrade()` callback).
