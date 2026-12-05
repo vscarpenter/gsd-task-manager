@@ -53,5 +53,7 @@ describe("the awaited callback lint", () => {
     );
 
     expect(messages).toEqual([]);
-  });
+    // A cold ESLint pass over app/, components/, and lib/ is a few seconds
+    // locally and slower on CI, past Vitest's 5s default.
+  }, 30_000);
 });
