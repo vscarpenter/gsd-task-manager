@@ -25,14 +25,14 @@ export interface TaskCardActionsProps {
   /** Whole days past due; only read when taskIsOverdue. */
   overdueDays: number;
   onEdit: (task: TaskRecord) => void;
-  onDelete: (task: TaskRecord) => Promise<void> | void;
+  onDelete: (task: TaskRecord) => Promise<void>;
   onShare?: (task: TaskRecord) => void;
-  onDuplicate?: (task: TaskRecord) => Promise<void> | void;
-  onSave?: (task: TaskRecord) => Promise<void> | void;
+  onDuplicate?: (task: TaskRecord) => Promise<void>;
+  onSave?: (task: TaskRecord) => Promise<void>;
   onSnooze?: (taskId: string, minutes: number) => Promise<void>;
   onClearSnooze?: (taskId: string) => Promise<void>;
-  onMoveTo?: (task: TaskRecord, quadrant: QuadrantId) => Promise<void> | void;
-  onMarkUrgent?: (task: TaskRecord) => Promise<void> | void;
+  onMoveTo?: (task: TaskRecord, quadrant: QuadrantId) => Promise<void>;
+  onMarkUrgent?: (task: TaskRecord) => Promise<void>;
 }
 
 export function TaskCardActions({
@@ -83,16 +83,16 @@ export function TaskCardActions({
 
 interface MarkUrgent {
   target: EscalationResult["target"];
-  run: (task: TaskRecord) => Promise<void> | void;
+  run: (task: TaskRecord) => Promise<void>;
 }
 
 interface DesktopActionsProps {
-  onSave?: (task: TaskRecord) => Promise<void> | void;
+  onSave?: (task: TaskRecord) => Promise<void>;
   task: TaskRecord;
   onEdit: (task: TaskRecord) => void;
-  onDelete: (task: TaskRecord) => Promise<void> | void;
+  onDelete: (task: TaskRecord) => Promise<void>;
   onShare?: (task: TaskRecord) => void;
-  onDuplicate?: (task: TaskRecord) => Promise<void> | void;
+  onDuplicate?: (task: TaskRecord) => Promise<void>;
   markUrgent?: MarkUrgent;
 }
 
@@ -148,13 +148,13 @@ function MobileEditButton({ task, onEdit }: { task: TaskRecord; onEdit: (task: T
 
 interface CardMenuProps {
   task: TaskRecord;
-  onDelete: (task: TaskRecord) => Promise<void> | void;
+  onDelete: (task: TaskRecord) => Promise<void>;
   onShare?: (task: TaskRecord) => void;
-  onDuplicate?: (task: TaskRecord) => Promise<void> | void;
-  onSave?: (task: TaskRecord) => Promise<void> | void;
+  onDuplicate?: (task: TaskRecord) => Promise<void>;
+  onSave?: (task: TaskRecord) => Promise<void>;
   onSnooze?: (taskId: string, minutes: number) => Promise<void>;
   onClearSnooze?: (taskId: string) => Promise<void>;
-  onMoveTo?: (task: TaskRecord, quadrant: QuadrantId) => Promise<void> | void;
+  onMoveTo?: (task: TaskRecord, quadrant: QuadrantId) => Promise<void>;
   markUrgent?: MarkUrgent;
 }
 
@@ -259,7 +259,7 @@ function MarkUrgentMenuItem({ task, markUrgent }: { task: TaskRecord; markUrgent
   );
 }
 
-function MoveToSubmenu({ task, onMoveTo }: { task: TaskRecord; onMoveTo: (task: TaskRecord, quadrant: QuadrantId) => Promise<void> | void }) {
+function MoveToSubmenu({ task, onMoveTo }: { task: TaskRecord; onMoveTo: (task: TaskRecord, quadrant: QuadrantId) => Promise<void> }) {
   const current = quadrantForTask(task.urgent, task.important).id;
   return (
     <DropdownMenuSub>

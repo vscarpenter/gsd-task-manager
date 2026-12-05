@@ -12,7 +12,7 @@ export interface TaskCardHeaderProps {
   task: TaskRecord;
   /** CSS var for the task's quadrant pigment, e.g. "var(--q1)". */
   accentVar: string;
-  onToggleComplete: (task: TaskRecord, completed: boolean) => Promise<void> | void;
+  onToggleComplete: (task: TaskRecord, completed: boolean) => Promise<void>;
   onInspect?: (task: TaskRecord) => void;
   sortableAttributes: SortableAttributes;
   sortableListeners: SortableListeners;

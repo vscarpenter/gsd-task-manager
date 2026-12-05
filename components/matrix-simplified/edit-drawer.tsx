@@ -39,7 +39,7 @@ interface EditDrawerProps {
    * `changed` (edit mode only) holds just the fields this drawer altered, so the
    * save can leave every other field at its stored value.
    */
-  onSubmit: (draft: EditDraft, taskId?: string, changed?: Partial<EditDraft>) => void | Promise<void>;
+  onSubmit: (draft: EditDraft, taskId?: string, changed?: Partial<EditDraft>) => Promise<void>;
 }
 
 type EditDrawerFormProps = Omit<EditDrawerProps, "open">;

@@ -11,7 +11,7 @@ type EditDrawerSubmit = (
   draft: EditDraft,
   taskId?: string,
   changed?: Partial<EditDraft>
-) => void | Promise<void>;
+) => Promise<void>;
 
 interface DrawerSaveArgs {
   task?: TaskRecord | null;
