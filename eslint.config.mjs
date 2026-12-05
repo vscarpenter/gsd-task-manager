@@ -4,6 +4,7 @@ import reactHooksPlugin from "eslint-plugin-react-hooks";
 import remoteTaskWrites from "./config/eslint/remote-task-writes.mjs";
 import transactionScope from "./config/eslint/transaction-scope.mjs";
 import instantOrder from "./config/eslint/instant-order.mjs";
+import awaitedCallback from "./config/eslint/awaited-callback.mjs";
 
 const config = [
     {
@@ -113,6 +114,13 @@ const config = [
         ignores: ["**/__tests__/**"],
         plugins: { "gsd-time": instantOrder },
         rules: { "gsd-time/instant-order": "error" },
+    },
+    {
+        files: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}", "lib/**/*.{ts,tsx}"],
+        // provideContext is the browser's return type. The caller wraps it in Promise.resolve.
+        ignores: ["components/webmcp-register.tsx"],
+        plugins: { "gsd-async": awaitedCallback },
+        rules: { "gsd-async/awaited-callback": "error" },
     },
     {
         files: ["packages/mcp-server/src/tools/**/*.ts"],

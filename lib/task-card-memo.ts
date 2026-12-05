@@ -8,17 +8,17 @@ export interface TaskCardProps {
   task: TaskRecord;
   allTasks: TaskRecord[];
   onEdit: (task: TaskRecord) => void;
-  onDelete: (task: TaskRecord) => Promise<void> | void;
-  onToggleComplete: (task: TaskRecord, completed: boolean) => Promise<void> | void;
+  onDelete: (task: TaskRecord) => Promise<void>;
+  onToggleComplete: (task: TaskRecord, completed: boolean) => Promise<void>;
   /** Opens the task's read-only detail surface without changing persistence. */
   onInspect?: (task: TaskRecord) => void;
   onShare?: (task: TaskRecord) => void;
-  onDuplicate?: (task: TaskRecord) => Promise<void> | void;
-  onSave?: (task: TaskRecord) => Promise<void> | void;
+  onDuplicate?: (task: TaskRecord) => Promise<void>;
+  onSave?: (task: TaskRecord) => Promise<void>;
   /** Moves the task to a quadrant from the card menu; the owner offers Undo. */
-  onMoveTo?: (task: TaskRecord, quadrant: QuadrantId) => Promise<void> | void;
+  onMoveTo?: (task: TaskRecord, quadrant: QuadrantId) => Promise<void>;
   /** Sets the urgent flag on an escalating task; the owner offers Undo. */
-  onMarkUrgent?: (task: TaskRecord) => Promise<void> | void;
+  onMarkUrgent?: (task: TaskRecord) => Promise<void>;
   onSnooze?: (taskId: string, minutes: number) => Promise<void>;
   onClearSnooze?: (taskId: string) => Promise<void>;
   onStartTimer?: (taskId: string) => Promise<void>;

@@ -12,7 +12,7 @@ const ORDINALS = ["first", "second", "third"] as const;
 const POINTER_DISTANCE_PX = 4;
 
 interface TodayRowHandlers {
-  onToggleComplete: (task: TaskRecord, completed: boolean) => Promise<void> | void;
+  onToggleComplete: (task: TaskRecord, completed: boolean) => Promise<void>;
   onInspect: (task: TaskRecord) => void;
   onMove: (task: TaskRecord, direction: "up" | "down") => void;
   onRemove: (task: TaskRecord) => void;

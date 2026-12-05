@@ -31,7 +31,7 @@ const PROVIDER_NAMES: Record<OAuthProvider, string> = {
 };
 
 interface OAuthButtonsProps {
-  onSuccess?: (authState: AuthState) => void | Promise<void>;
+  onSuccess?: (authState: AuthState) => Promise<void>;
   onError?: (error: Error) => void;
   onStart?: (provider: OAuthProvider) => void;
   /**
