@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash '/Users/vinnycarpenter/Projects/GSD/gsd-taskmanager/.codex/hooks/block-sensitive-files.sh'"
+            "command": "bash .claude/hooks/block-sensitive-files.sh"
           }
         ]
       },
@@ -15,7 +15,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash '/Users/vinnycarpenter/Projects/GSD/gsd-taskmanager/.codex/hooks/no-main-commits.sh'"
+            "command": "bash .claude/hooks/no-main-commits.sh"
           }
         ]
       }
@@ -26,7 +26,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash '/Users/vinnycarpenter/Projects/GSD/gsd-taskmanager/.codex/hooks/lint-on-edit.sh'"
+            "command": "bash .claude/hooks/lint-on-edit.sh"
           }
         ]
       }
