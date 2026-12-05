@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { McpToolResponse } from '../../tools/handlers/types.js';
+import { VERSION } from '../../version.js';
 
 const mocks = vi.hoisted(() => ({
   healthCheck: vi.fn(),
@@ -110,7 +111,7 @@ describe('handleGetHelp setup advice', () => {
   it('recommends a pinned global install instead of npx', async () => {
     const text = responseText(await handleGetHelp({}));
 
-    expect(text).toMatch(/npm install --global gsd-mcp-server@\d+\.\d+\.\d+/);
+    expect(text).toContain(`npm install --global gsd-mcp-server@${VERSION}`);
     expect(text).not.toContain('npx gsd-mcp-server');
   });
 });
