@@ -3,6 +3,10 @@ import { resolve } from 'node:path';
 import { render } from '@testing-library/react';
 import { McpSection } from '@/components/about/mcp-section';
 
+const mcpRelease = JSON.parse(
+  readFileSync(resolve(__dirname, '../../packages/mcp-server/package.json'), 'utf8'),
+).version as string;
+
 vi.mock('@/components/about/scroll-reveal', () => ({
   ScrollReveal: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
@@ -56,7 +60,7 @@ describe('McpSection config snippet', () => {
   it('pins the install and says setup asks for a pasted token that expires', () => {
     const { container } = render(<McpSection />);
     const text = container.textContent ?? '';
-    expect(text).toMatch(/npm install --global gsd-mcp-server@\d+\.\d+\.\d+/);
+    expect(text).toContain(`npm install --global gsd-mcp-server@${mcpRelease}`);
     expect(text).toContain('paste the token from Settings › Cloud Sync › Copy auth token');
     expect(text).toContain('expires within 30 days');
     expect(text).not.toMatch(/signs you in/i);
