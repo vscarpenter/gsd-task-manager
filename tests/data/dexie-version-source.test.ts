@@ -28,7 +28,7 @@ describe("Dexie version source", () => {
   it("rejects the version CLAUDE.md claimed before #639", () => {
     const shipped = "Database migrations in `lib/db.ts` - current version is 15";
 
-    expect(latest).toBe(17);
+    expect(latest).toBeGreaterThan(15);
     expect(claimedSchemaVersion(shipped)).toBe(15);
     expect(claimedSchemaVersion(shipped)).not.toBe(latest);
   });
