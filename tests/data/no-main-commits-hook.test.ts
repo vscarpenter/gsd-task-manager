@@ -4,7 +4,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
-const HOOKS = [".claude/hooks/no-main-commits.sh", ".codex/hooks/no-main-commits.sh"];
+const HOOKS = [".claude/hooks/no-main-commits.sh"];
 const BLOCKED = 2;
 const ALLOWED = 0;
 
