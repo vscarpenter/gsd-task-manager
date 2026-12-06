@@ -26,7 +26,7 @@ function HeroCtas() {
         className={cn(
           ctaBase,
           "bg-accent text-on-accent hover:bg-accent-hover",
-          "shadow-md shadow-accent/20"
+          "shadow-[var(--shadow-sm)]"
         )}
       >
         Open App &rarr;
@@ -81,7 +81,7 @@ function TrustSignals() {
  */
 export function HeroSection() {
   return (
-    <section className="bg-gradient-to-b from-background to-background-muted/30 py-24 sm:py-32">
+    <section className="border-b border-border/60 bg-background py-24 sm:py-32">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
         {/* Not wrapped in ScrollReveal: that component shows its children only
             after hydration, which hid the hero for ~28 s on slow 3G. */}

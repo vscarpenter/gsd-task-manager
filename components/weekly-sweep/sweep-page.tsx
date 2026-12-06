@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { CheckIcon } from "lucide-react";
 import { AppShell } from "@/components/matrix-simplified/app-shell";
 import { Button } from "@/components/ui/button";
 import { useErrorHandlerWithUndo } from "@/lib/use-error-handler";
@@ -34,9 +35,18 @@ function EndScreen({ onDone, canPickToday }: { onDone: () => void; canPickToday:
   // The card that had focus is gone, so land on the heading, which is how it gets announced.
   useEffect(() => headingRef.current?.focus(), []);
   return (
-    <div className="space-y-4 rounded-lg border border-border bg-card px-6 py-10 text-center">
+    <div
+      className="space-y-4 rounded-lg border border-border bg-card px-6 py-12 text-center"
+      style={{ boxShadow: "var(--shadow-sm)" }}
+    >
+      <span
+        aria-hidden="true"
+        className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-status-success-muted text-status-success-ink"
+      >
+        <CheckIcon className="h-5 w-5" />
+      </span>
       <h2 ref={headingRef} tabIndex={-1} className="text-h2 text-foreground">That&apos;s the sweep.</h2>
-      <div className="flex flex-wrap justify-center gap-3">
+      <div className="flex flex-wrap justify-center gap-3 pt-1">
         {canPickToday ? (
           <Link href={PICK_TODAY_HREF} onClick={onDone} className="btn btn-primary touch-target">
             Pick today&apos;s top three
@@ -90,8 +100,8 @@ export default function SweepPage() {
 
   return (
     <AppShell title="Weekly sweep">
-      <div className="mx-auto max-w-2xl space-y-4">
-        <p role="status" aria-live="polite" className="text-small text-foreground-muted">
+      <div className="mx-auto max-w-2xl space-y-4 pt-2">
+        <p role="status" aria-live="polite" className="kicker tabular-nums text-foreground-muted">
           {session.status === "card" ? session.position : ""}
         </p>
         {session.status === "loading" ? <p className="py-8 text-foreground-muted">Loading…</p> : null}

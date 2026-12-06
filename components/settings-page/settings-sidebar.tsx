@@ -32,7 +32,7 @@ export function SettingsSidebar({ activeId, onSelect, visibleSections }: Setting
       <aside className="hidden lg:block lg:w-[260px] lg:shrink-0">
         <nav
           aria-label="Settings sections"
-          className="sticky top-24 flex flex-col gap-3 rounded-2xl border border-border bg-card p-2 shadow-sm"
+          className="sticky top-24 flex flex-col gap-3 rounded-lg border border-border bg-card p-2 shadow-[var(--shadow-sm)]"
         >
           {groups.map(({ group, items }) => (
             <div key={group}>
@@ -119,7 +119,7 @@ function SidebarItem({ section, isActive, onSelect }: SidebarItemProps) {
       type="button"
       onClick={onSelect}
       className={cn(
-        "group relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors",
+        "group relative flex w-full items-center gap-3 rounded-sm px-3 py-2.5 text-left text-sm transition-colors",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2",
         isActive
           ? "bg-accent/10 text-foreground"

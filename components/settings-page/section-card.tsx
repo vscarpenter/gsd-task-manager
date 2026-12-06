@@ -19,8 +19,8 @@ export function SectionCard({ title, description, children }: SectionCardProps) 
   return (
     <section
       aria-labelledby={headingId}
-      className="overflow-hidden rounded-lg border border-border/70 bg-card/95"
-      style={{ boxShadow: "var(--shadow-md)" }}
+      className="overflow-hidden rounded-lg border border-border/70 bg-card"
+      style={{ boxShadow: "var(--shadow-sm)" }}
     >
       {/* px-4 matches SettingsRow, so the title shares one left edge with the rows. */}
       <header className="border-b border-border/60 px-4 py-5 sm:py-6">

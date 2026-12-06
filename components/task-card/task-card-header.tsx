@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CheckIcon, ChevronRightIcon, CircleIcon, GripVerticalIcon } from "lucide-react";
+import { CheckIcon, ChevronRightIcon, GripVerticalIcon } from "lucide-react";
 import { cn, isRepeatClick } from "@/lib/utils";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 import type { TaskRecord } from "@/lib/types";
@@ -93,7 +93,10 @@ export function TaskCardHeader({
                 className="button-reset touch-target -mx-1 inline-flex max-w-full min-w-0 items-center gap-0.5 rounded-xs px-1 text-left transition-[background-color,color] hover:bg-background-muted hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
               >
                 <span className="min-w-0 truncate">{task.title}</span>
-                <ChevronRightIcon className="h-3.5 w-3.5 shrink-0 text-foreground-muted" aria-hidden="true" />
+                <ChevronRightIcon
+                  className="h-3.5 w-3.5 shrink-0 text-foreground-muted opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
+                  aria-hidden="true"
+                />
               </button>
             ) : task.title}
           </h3>
@@ -121,10 +124,10 @@ export function TaskCardHeader({
               // One size at every breakpoint (34px): the disc is the card's
               // primary action and a responsive step made it drift against the
               // fixed 12px card padding.
-              "button-reset touch-target relative inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full border transition-[background-color,border-color,color,box-shadow,transform] duration-200 active:scale-95",
+              "button-reset touch-target group/complete relative inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full border-[1.5px] transition-[background-color,border-color,color,box-shadow,transform] duration-200 active:scale-95",
               task.completed
                 ? "shadow-sm"
-                : "border-border bg-card text-ink-hint hover:border-accent hover:text-accent hover:bg-accent/5 hover:scale-105"
+                : "border-control-border bg-card text-ink-hint hover:border-accent hover:text-accent hover:bg-accent/5 hover:scale-105"
             )}
             aria-pressed={task.completed}
             aria-busy={isTogglingComplete}
@@ -138,13 +141,10 @@ export function TaskCardHeader({
                 className={checkIconClassName}
               />
             ) : (
-              <>
-                <CircleIcon className="h-[15px] w-[15px] shrink-0" />
-                <span
-                  aria-hidden="true"
-                  className="absolute h-1.5 w-1.5 rounded-full bg-current opacity-0 transition-opacity duration-200 group-hover:opacity-40"
-                />
-              </>
+              <CheckIcon
+                aria-hidden="true"
+                className="h-3.5 w-3.5 shrink-0 opacity-0 transition-opacity duration-150 group-hover:opacity-25 group-hover/complete:opacity-75 group-focus-visible/complete:opacity-75"
+              />
             )}
           </button>
         </TooltipTrigger>

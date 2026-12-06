@@ -524,28 +524,47 @@ main {
 
 }
 
-/* View Transitions */
+/* View Transitions — keep the persistent shell chrome pinned while page content crossfades gently. */
 @media (prefers-reduced-motion: no-preference) {
-  /* Fade transition for root element */
+  .vt-rail {
+    view-transition-name: app-rail;
+  }
+
+  .vt-mobile-rail {
+    view-transition-name: app-mobile-rail;
+  }
+
+  .vt-topbar {
+    view-transition-name: app-topbar;
+  }
+
+  ::view-transition-old(app-rail),
+  ::view-transition-new(app-rail),
+  ::view-transition-old(app-mobile-rail),
+  ::view-transition-new(app-mobile-rail),
+  ::view-transition-old(app-topbar),
+  ::view-transition-new(app-topbar) {
+    animation: none;
+  }
+
+  /* Calm editorial crossfade for page content */
   ::view-transition-old(root),
   ::view-transition-new(root) {
-    animation-duration: 0.3s;
-    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    animation-duration: 180ms;
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
-  /* Slide-up animation for incoming page */
   ::view-transition-new(root) {
-    animation-name: slide-from-bottom;
+    animation-name: vt-fade-in;
   }
 
-  /* Slide-up animation for outgoing page */
   ::view-transition-old(root) {
-    animation-name: slide-to-top;
+    animation-name: vt-fade-out;
   }
 
-  @keyframes slide-from-bottom {
+  @keyframes vt-fade-in {
     from {
-      transform: translateY(20px);
+      transform: translateY(6px);
       opacity: 0;
     }
     to {
@@ -554,13 +573,11 @@ main {
     }
   }
 
-  @keyframes slide-to-top {
+  @keyframes vt-fade-out {
     from {
-      transform: translateY(0);
       opacity: 1;
     }
     to {
-      transform: translateY(-20px);
       opacity: 0;
     }
   }

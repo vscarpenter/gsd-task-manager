@@ -13,11 +13,11 @@ interface FeatureCardProps {
 export function FeatureCard({ icon: Icon, title, description, badge, className }: FeatureCardProps) {
   return (
     <div className={cn(
-      "rounded-[24px] border border-border/70 bg-card/95 p-6 transition-colors duration-200",
-      "hover:border-foreground/10 hover:bg-background-muted/35",
+      "rounded-lg border border-border bg-card p-6 shadow-[var(--shadow-sm)] transition-[border-color,box-shadow] duration-200",
+      "hover:border-control-border hover:shadow-[var(--shadow-card-hover)]",
       className
     )}>
-      <div className="mb-4 grid h-9 w-9 place-items-center rounded-lg bg-accent/10">
+      <div className="mb-4 grid h-9 w-9 place-items-center rounded-icon bg-accent/10">
         <Icon className="h-4 w-4 text-accent" aria-hidden="true" />
       </div>
       <h3 className="mb-2 flex flex-wrap items-center gap-2 text-h3 font-semibold tracking-tight text-foreground">

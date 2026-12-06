@@ -1,6 +1,7 @@
 "use client";
 
 import { DragOverlay } from "@dnd-kit/core";
+import { quadrantForTask, QUADRANT_ACCENT } from "@/lib/quadrants";
 import type { TaskRecord } from "@/lib/types";
 
 interface DragLayerProps {
@@ -20,6 +21,10 @@ interface DragLayerProps {
  * announcing success too early or staying silent about failure.
  */
 export function DragLayer({ task, statusMessage }: DragLayerProps) {
+  const spineColor = task
+    ? QUADRANT_ACCENT[quadrantForTask(task.urgent, task.important).rdKey]
+    : undefined;
+
   return (
     <>
       <DragOverlay dropAnimation={null}>
@@ -27,9 +32,14 @@ export function DragLayer({ task, statusMessage }: DragLayerProps) {
           <div
             data-testid="drag-overlay"
             aria-hidden="true"
-            className="max-w-sm rounded-lg border border-pane-border bg-card px-4 py-3 shadow-[var(--shadow-elevated)]"
+            className="relative max-w-sm scale-[1.01] rounded-md border border-card-border bg-card py-3 pl-6 pr-4 shadow-[var(--shadow-lg)]"
             style={{ cursor: "grabbing" }}
           >
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-[10px] left-0 top-[10px] w-[3px] rounded-full"
+              style={{ backgroundColor: spineColor }}
+            />
             <p className="truncate text-small font-semibold text-foreground">{task.title}</p>
           </div>
         ) : null}

@@ -7,7 +7,7 @@ interface FooterCtaProps {
 
 export function FooterCta({ version }: FooterCtaProps) {
   return (
-    <section className="bg-gradient-to-b from-background-muted/20 to-background py-20 sm:py-28">
+    <section className="border-t border-border/60 bg-background py-20 sm:py-28">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
         <ScrollReveal>
           <p className="kicker mb-4 text-foreground-muted">
@@ -21,7 +21,7 @@ export function FooterCta({ version }: FooterCtaProps) {
           </p>
           <Link
             href="/"
-            className="inline-flex items-center justify-center gap-2 rounded-full bg-accent px-8 py-3 text-base font-medium text-on-accent shadow-md shadow-accent/20 transition-colors duration-200 hover:bg-accent-hover"
+            className="inline-flex items-center justify-center gap-2 rounded-full bg-accent px-8 py-3 text-base font-medium text-on-accent shadow-[var(--shadow-sm)] transition-colors duration-200 hover:bg-accent-hover"
           >
             Open GSD Task Manager &rarr;
           </Link>

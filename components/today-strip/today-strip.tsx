@@ -136,6 +136,7 @@ function useAnnouncer() {
 
 interface TodayHeaderProps {
   now: Date;
+  pickCount: number;
   open: boolean;
   panelId: string;
   triggerRef: RefObject<HTMLButtonElement | null>;
@@ -143,7 +144,23 @@ interface TodayHeaderProps {
   children: ReactNode;
 }
 
-function TodayHeader({ now, open, panelId, triggerRef, onToggle, children }: TodayHeaderProps) {
+/** Three quiet slot pips beside the Today heading — hidden below sm so 320px phones keep one row. */
+function TodaySlotPips({ count }: { count: number }) {
+  return (
+    <span aria-hidden="true" className="hidden items-center gap-1 px-1 sm:inline-flex">
+      {Array.from({ length: MAX_PICKS }, (_, slot) => (
+        <span
+          key={slot}
+          className={`h-1.5 w-3.5 rounded-full transition-colors duration-150 ${
+            slot < count ? "bg-accent" : "bg-border"
+          }`}
+        />
+      ))}
+    </span>
+  );
+}
+
+function TodayHeader({ now, pickCount, open, panelId, triggerRef, onToggle, children }: TodayHeaderProps) {
   return (
     <div className="flex flex-wrap items-center gap-x-1 sm:gap-x-2">
       <h2>
@@ -157,12 +174,13 @@ function TodayHeader({ now, open, panelId, triggerRef, onToggle, children }: Tod
             event.currentTarget.focus({ preventScroll: true });
             onToggle();
           }}
-          className={`group ${DISCLOSURE_CONTROL} text-body font-semibold text-foreground`}
+          className={`group ${DISCLOSURE_CONTROL} text-body font-semibold text-foreground sm:text-h3`}
         >
           Today
-          <ChevronDownIcon className="size-4 shrink-0 text-foreground-muted group-aria-expanded:rotate-180" aria-hidden />
+          <ChevronDownIcon className="size-4 shrink-0 text-foreground-muted transition-transform duration-150 group-aria-expanded:rotate-180" aria-hidden />
         </button>
       </h2>
+      <TodaySlotPips count={pickCount} />
       <time dateTime={localDayOf(now.toISOString())} className="min-w-0 flex-[1_1_2rem] wrap-anywhere text-small text-foreground-muted">{introDateLabel(now)}</time>
       {children}
     </div>
@@ -219,8 +237,8 @@ export function TodayStrip({ tasks, onFocusSchedule, ...pickActions }: TodayStri
   const panelId = useId();
 
   return (
-    <div data-testid="today-strip" className="mb-3 rounded-lg border border-border bg-card px-2 py-1">
-      <TodayHeader now={today.now} open={open} panelId={panelId} triggerRef={triggerRef} onToggle={() => setOpenOverride(!open)}>
+    <div data-testid="today-strip" className="mb-3 rounded-lg border border-border bg-background-accent px-2 py-1 sm:px-4 sm:py-1.5">
+      <TodayHeader now={today.now} pickCount={today.picks.length} open={open} panelId={panelId} triggerRef={triggerRef} onToggle={() => setOpenOverride(!open)}>
         <ScheduleShortcut tasks={tasks} onFocus={onFocusSchedule} />
       </TodayHeader>
       <p role="status" data-testid="today-status" className="sr-only">{status}</p>
@@ -229,7 +247,7 @@ export function TodayStrip({ tasks, onFocusSchedule, ...pickActions }: TodayStri
         hidden={!open}
         aria-label={`Today, ${today.picks.length} of ${MAX_PICKS}`}
         onFocus={() => setOpenOverride(true)}
-        className="mt-1 space-y-2 border-t border-border px-1 pb-2 pt-2"
+        className="mt-1.5 space-y-2.5 border-t border-border/70 px-1 pb-2.5 pt-2.5"
       >
         {open ? <TodayPicks tasks={tasks} today={today} startOpen={pickRequested} announce={announce} {...pickActions} /> : null}
       </section>

@@ -35,6 +35,11 @@ export interface TaskCardActionsProps {
   onMarkUrgent?: (task: TaskRecord) => Promise<void>;
 }
 
+function hasCardMetadata(task: TaskRecord, escalation: EscalationResult): boolean {
+  if (task.dueDate || task.recurrence !== "none" || isTaskSnoozed(task)) return true;
+  return Boolean(escalation.escalating && escalation.daysUntilDue !== null && escalation.target);
+}
+
 export function TaskCardActions({
   task,
   taskIsOverdue,
@@ -50,10 +55,14 @@ export function TaskCardActions({
 }: TaskCardActionsProps) {
   const escalation = useEscalation(task);
   const markUrgent = escalation.escalating && onMarkUrgent ? { target: escalation.target, run: onMarkUrgent } : undefined;
+  const hasLeftMetadata = hasCardMetadata(task, escalation);
   return (
     <div
       data-testid="task-card-actions"
-      className="flex items-center justify-between gap-2 text-xs text-foreground-muted"
+      className={cn(
+        "flex items-center justify-between gap-2 text-xs text-foreground-muted",
+        !hasLeftMetadata && "sm:-mt-1.5"
+      )}
     >
       <div className="flex items-center gap-2">
         <DueChip task={task} taskIsOverdue={taskIsOverdue} taskIsDueToday={taskIsDueToday} overdueDays={overdueDays} />

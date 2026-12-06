@@ -70,7 +70,7 @@ export function DesktopIconRail({ onHelp }: IconRailProps) {
       className={cn(
         // overflow-clip, not hidden: hidden would make the nav the sticky column's
         // scroll container, and the column would scroll off with the page.
-        "hidden md:flex md:shrink-0 md:flex-col md:items-stretch md:overflow-clip md:border-r md:border-border/70 md:bg-rail md:transition-[width] md:duration-150 md:ease-out",
+        "vt-rail hidden md:flex md:shrink-0 md:flex-col md:items-stretch md:overflow-clip md:border-r md:border-border/70 md:bg-rail md:transition-[width] md:duration-150 md:ease-out",
         // Expanded, the rail fits its widest label (never under 180px by default),
         // so large text in a wide system font cannot clip it. interpolate-size keeps
         // the width animation to and from max-content where browsers support it.
@@ -84,7 +84,7 @@ export function DesktopIconRail({ onHelp }: IconRailProps) {
           <GsdLogo size={28} />
           <span
             className={cn(
-              "whitespace-nowrap text-body font-semibold tracking-tight text-foreground transition-opacity duration-150",
+              "whitespace-nowrap text-h3 leading-none tracking-tight text-foreground transition-opacity duration-150",
               collapsed ? "opacity-0" : "opacity-100"
             )}
           >
@@ -132,7 +132,7 @@ export function MobileIconRail({ onHelp }: IconRailProps) {
 
   return (
     <nav
-      className="fixed bottom-0 left-0 right-0 z-30 grid grid-cols-6 items-center gap-1 border-t border-border/70 bg-rail pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] md:hidden"
+      className="vt-mobile-rail fixed bottom-0 left-0 right-0 z-30 grid grid-cols-6 items-center gap-1 border-t border-border/70 bg-rail pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] md:hidden"
       aria-label="Primary navigation (mobile)"
     >
       {PRIMARY.map((item) => (

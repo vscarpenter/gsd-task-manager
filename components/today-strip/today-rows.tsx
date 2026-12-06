@@ -5,6 +5,7 @@ import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, us
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { cn } from "@/lib/utils";
+import { quadrantForTask, QUADRANT_ACCENT } from "@/lib/quadrants";
 import { DueChip, dueChipProps } from "@/components/task-card/due-chip";
 import type { TaskRecord } from "@/lib/types";
 
@@ -56,27 +57,26 @@ function PickActions({ task, index, count, locked, onMove, onRemove }: Omit<RowP
 
 function PickRow({ task, index, count, locked, onToggleComplete, onInspect, onMove, onRemove }: RowProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: task.id });
+  const spineColor = QUADRANT_ACCENT[quadrantForTask(task.urgent, task.important).rdKey];
+  const rowStyle = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.6 : undefined,
+    boxShadow: "var(--shadow-sm)",
+  };
   return (
-    <li
-      ref={setNodeRef}
-      style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.6 : undefined }}
-      className="flex flex-col rounded-md border border-border bg-card px-2 py-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-1.5 sm:py-1.5"
-    >
+    <li ref={setNodeRef} style={rowStyle} className="relative flex flex-col rounded-md border border-border bg-card py-1.5 pl-4 pr-2 transition-colors hover:border-accent/40 sm:flex-row sm:flex-wrap sm:items-center sm:gap-1.5">
+      <span aria-hidden="true" className="pointer-events-none absolute bottom-2 left-0 top-2 w-[3px] rounded-full" style={{ backgroundColor: spineColor }} />
       <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:basis-48">
         {locked ? null : (
           <button type="button" className={cn(iconButton, "cursor-grab touch-none")} aria-label={`Reorder ${task.title}`} {...attributes} {...listeners}>
             <GripVerticalIcon className="h-4 w-4" aria-hidden />
           </button>
         )}
-        <button
-          type="button"
-          className={iconButton}
-          aria-label={`Mark ${task.title} as complete`}
-          onClick={() => void onToggleComplete(task, true)}
-        >
+        <button type="button" className={cn(iconButton, "hover:text-accent")} aria-label={`Mark ${task.title} as complete`} onClick={() => void onToggleComplete(task, true)}>
           <CircleIcon className="h-4 w-4" aria-hidden />
         </button>
-        <button type="button" className="touch-target min-w-0 flex-1 wrap-anywhere text-left text-small font-medium text-foreground" onClick={() => onInspect(task)}>
+        <button type="button" className="touch-target min-w-0 flex-1 wrap-anywhere text-left text-small font-medium text-foreground transition-colors hover:text-accent" onClick={() => onInspect(task)}>
           {task.title}
           <span className="sr-only">, {ORDINALS[index]}</span>
         </button>
