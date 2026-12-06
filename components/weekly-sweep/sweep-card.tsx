@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { Button } from "@/components/ui/button";
 import { DUE_PRESETS, resolveDuePreset } from "@/lib/due-date-presets";
 import { formatRelative } from "@/lib/utils";
-import { quadrantForTask, quadrants } from "@/lib/quadrants";
+import { quadrantForTask, quadrants, QUADRANT_ACCENT, QUADRANT_INK } from "@/lib/quadrants";
 import type { QuadrantId, TaskRecord } from "@/lib/types";
 import { actionsFor, type SweepActionId, type SweepReason } from "./sweep-actions";
 import { SweepReturnForm } from "./sweep-return-form";
@@ -127,16 +127,59 @@ function PanelArea({ panel, task, handlers, onClose }: PanelAreaProps) {
   );
 }
 
+const REASON_STYLES: Record<SweepReason, string> = {
+  overdue: "bg-status-overdue-muted text-status-overdue-ink",
+  escalating: "bg-status-blocked-muted text-status-blocked-ink",
+  stale: "bg-background-muted text-foreground-muted",
+  saved: "bg-background-muted text-foreground-muted",
+  "undated-schedule": "bg-background-muted text-foreground-muted",
+};
+
 function CardHeading({ task, reason, titleRef }: { task: TaskRecord; reason: SweepReason; titleRef: RefObject<HTMLHeadingElement | null> }) {
+  const quadrant = quadrantForTask(task.urgent, task.important);
   return (
     <div>
-      <h2 id={`sweep-title-${task.id}`} ref={titleRef} tabIndex={-1} className="text-h2 text-foreground">{task.title}</h2>
-      <p className="mt-1 text-small text-foreground-muted">
-        {quadrantForTask(task.urgent, task.important).title}
-        {task.dueDate ? ` · ${formatRelative(task.dueDate)}` : ""}
-      </p>
-      <p className="mt-2 text-small font-medium text-foreground">{REASON_LINES[reason]}</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-caption font-semibold ${REASON_STYLES[reason]}`}>
+          {REASON_LINES[reason]}
+        </span>
+        <span className="text-caption font-semibold" style={{ color: task.savedAt ? "var(--gray-500)" : QUADRANT_INK[quadrant.rdKey] }}>
+          {quadrant.title}
+        </span>
+        {task.dueDate ? (
+          <span className="text-caption text-foreground-muted">· {formatRelative(task.dueDate)}</span>
+        ) : null}
+      </div>
+      <h2 id={`sweep-title-${task.id}`} ref={titleRef} tabIndex={-1} className="mt-3 text-h2 text-foreground">{task.title}</h2>
     </div>
+  );
+}
+
+function buttonVariant(id: SweepActionId): "primary" | "subtle" | "ghost" | "destructive" {
+  if (id === "complete" || id === "return") return "primary";
+  if (id === "delete") return "destructive";
+  if (id === "skip") return "ghost";
+  return "subtle";
+}
+
+function SweepActionButton({ id, task, reason, panel, onTrigger }: {
+  id: SweepActionId;
+  task: TaskRecord;
+  reason: SweepReason;
+  panel: Panel;
+  onTrigger: (id: SweepActionId, target: HTMLElement) => void;
+}) {
+  const text = id === "new-date" && reason === "undated-schedule" ? "Add date" : LABELS[id];
+  return (
+    <Button
+      variant={buttonVariant(id)}
+      aria-expanded={PANEL_OF[id] ? panel === PANEL_OF[id] : undefined}
+      aria-label={id === "mark-urgent" ? "Mark urgent" : undefined}
+      aria-describedby={id === "mark-urgent" ? `sweep-hint-${task.id}` : undefined}
+      onClick={(event) => onTrigger(id, event.currentTarget)}
+    >
+      {id === "mark-urgent" ? <MarkUrgentLabel task={task} /> : text}
+    </Button>
   );
 }
 
@@ -152,27 +195,26 @@ export function SweepCard({ task, reason, handlers }: SweepCardProps) {
     setPanel(null);
     triggerRef.current?.focus();
   };
-  const label = (id: SweepActionId) => (id === "new-date" && reason === "undated-schedule" ? "Add date" : LABELS[id]);
+  const onTrigger = (id: SweepActionId, target: HTMLElement) => {
+    triggerRef.current = target;
+    runAction(id, handlers, setPanel);
+  };
+  const spineColor = task.savedAt ? "var(--ink-3)" : QUADRANT_ACCENT[quadrantForTask(task.urgent, task.important).rdKey];
+  const allActions = actionsFor(reason, task);
+  const primaryActions = allActions.filter((id) => id !== "skip" && id !== "delete");
+  const trailingActions = allActions.filter((id) => id === "skip" || id === "delete");
 
   return (
-    <article aria-labelledby={`sweep-title-${task.id}`} className="space-y-4 rounded-lg border border-border bg-card p-5 sm:p-7">
+    <article aria-labelledby={`sweep-title-${task.id}`} className="relative space-y-5 rounded-lg border border-border bg-card py-6 pl-7 pr-6 sm:py-7 sm:pl-8 sm:pr-7" style={{ boxShadow: "var(--shadow-sm)" }}>
+      <span aria-hidden="true" className="pointer-events-none absolute bottom-4 left-0 top-4 w-[3px] rounded-full" style={{ backgroundColor: spineColor }} />
       <CardHeading task={task} reason={reason} titleRef={titleRef} />
-      <div className="flex flex-wrap gap-2">
-        {actionsFor(reason, task).map((id) => (
-          <Button
-            key={id}
-            variant={id === "delete" ? "destructive" : id === "skip" ? "ghost" : "subtle"}
-            aria-expanded={PANEL_OF[id] ? panel === PANEL_OF[id] : undefined}
-            aria-label={id === "mark-urgent" ? "Mark urgent" : undefined}
-            aria-describedby={id === "mark-urgent" ? `sweep-hint-${task.id}` : undefined}
-            onClick={(event) => {
-              triggerRef.current = event.currentTarget;
-              runAction(id, handlers, setPanel);
-            }}
-          >
-            {id === "mark-urgent" ? <MarkUrgentLabel task={task} /> : label(id)}
-          </Button>
-        ))}
+      <div className="flex flex-wrap items-center gap-2 border-t border-border/60 pt-4">
+        <div className="flex flex-wrap gap-2">
+          {primaryActions.map((id) => <SweepActionButton key={id} id={id} task={task} reason={reason} panel={panel} onTrigger={onTrigger} />)}
+        </div>
+        <div className="ml-auto flex flex-wrap gap-2">
+          {trailingActions.map((id) => <SweepActionButton key={id} id={id} task={task} reason={reason} panel={panel} onTrigger={onTrigger} />)}
+        </div>
       </div>
       {panel ? <PanelArea key={panel} panel={panel} task={task} handlers={handlers} onClose={closePanel} /> : null}
     </article>

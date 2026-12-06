@@ -30,9 +30,29 @@ interface CompletionChartProps {
   control?: React.ReactNode;
 }
 
+const TOOLTIP_STYLE = {
+  backgroundColor: "var(--paper)",
+  border: "var(--border)",
+  borderRadius: "10px",
+  fontSize: "var(--t-caption)",
+  color: "var(--slate)",
+  boxShadow: "var(--shadow-card-hover)",
+};
+
+function CompletedAreaGradient() {
+  return (
+    <defs>
+      <linearGradient id="completed-area-fade" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="var(--status-success)" stopOpacity={0.14} />
+        <stop offset="100%" stopColor="var(--status-success)" stopOpacity={0} />
+      </linearGradient>
+    </defs>
+  );
+}
+
 /**
  * Trend chart showing task completion vs creation (editorial encoding):
- *   Completed → solid forest-green (status-success) line + ~8% area fill
+ *   Completed → solid forest-green (status-success) line + soft paper-fading area
  *   Created   → dotted graphite (ink-3), strokeWidth 1.6 — de-blued from the old accent
  * The single soft area anchors "completed" without crowding the comparison.
  */
@@ -48,58 +68,13 @@ export function CompletionChart({ data, control }: CompletionChartProps) {
       <ChartHeader control={control} />
       <ResponsiveContainer width="100%" height={280}>
         <ComposedChart data={chartData}>
-          <CartesianGrid
-            strokeDasharray="3 3"
-            stroke="currentColor"
-            className="text-border"
-            strokeOpacity={0.5}
-          />
-          <XAxis
-            dataKey="date"
-            stroke="currentColor"
-            className="text-foreground-muted"
-            style={{ fontSize: "var(--t-caption)" }}
-            tickLine={false}
-            axisLine={false}
-          />
-          <YAxis
-            stroke="currentColor"
-            className="text-foreground-muted"
-            style={{ fontSize: "var(--t-caption)" }}
-            tickLine={false}
-            axisLine={false}
-            allowDecimals={false}
-          />
-          <Tooltip
-            contentStyle={{
-              backgroundColor: "var(--paper)",
-              border: "var(--border)",
-              borderRadius: "10px",
-              fontSize: "var(--t-caption)",
-              color: "var(--slate)",
-              boxShadow: "var(--shadow-card-hover)",
-            }}
-            cursor={{ stroke: "var(--gray-500)", strokeOpacity: 0.3 }}
-          />
-          <Area
-            type="monotone"
-            dataKey="Completed"
-            stroke="var(--status-success)"
-            strokeWidth={2}
-            fill="var(--status-success)"
-            fillOpacity={0.08}
-            dot={false}
-            activeDot={{ r: 5, fill: "var(--status-success)", stroke: "var(--paper)", strokeWidth: 2 }}
-          />
-          <Line
-            type="monotone"
-            dataKey="Created"
-            stroke="var(--ink-3)"
-            strokeWidth={1.6}
-            strokeDasharray="3 3"
-            dot={false}
-            activeDot={{ r: 5, fill: "var(--ink-3)", stroke: "var(--paper)", strokeWidth: 2 }}
-          />
+          <CompletedAreaGradient />
+          <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="currentColor" className="text-border" strokeOpacity={0.5} />
+          <XAxis dataKey="date" stroke="currentColor" className="text-foreground-muted" style={{ fontSize: "var(--t-caption)" }} tickLine={false} axisLine={false} />
+          <YAxis stroke="currentColor" className="text-foreground-muted" style={{ fontSize: "var(--t-caption)" }} tickLine={false} axisLine={false} allowDecimals={false} />
+          <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ stroke: "var(--gray-500)", strokeOpacity: 0.3 }} />
+          <Area type="monotone" dataKey="Completed" stroke="var(--status-success)" strokeWidth={2} fill="url(#completed-area-fade)" dot={false} activeDot={{ r: 5, fill: "var(--status-success)", stroke: "var(--paper)", strokeWidth: 2 }} />
+          <Line type="monotone" dataKey="Created" stroke="var(--ink-3)" strokeWidth={1.6} strokeDasharray="3 3" dot={false} activeDot={{ r: 5, fill: "var(--ink-3)", stroke: "var(--paper)", strokeWidth: 2 }} />
         </ComposedChart>
       </ResponsiveContainer>
     </div>

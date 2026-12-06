@@ -137,7 +137,7 @@ function usePublishedHeight(ref: RefObject<HTMLElement | null>): void {
 
 function topbarClassName(hidden: boolean): string {
   return cn(
-    "sticky top-0 z-20 flex flex-wrap items-center gap-3 border-b border-border/60",
+    "vt-topbar sticky top-0 z-20 flex flex-wrap items-center gap-3 border-b border-border/60",
     "bg-topbar px-4 py-3 sm:px-7",
     "transition-transform duration-200 ease-out",
     hidden && "max-md:-translate-y-full max-md:focus-within:translate-y-0"

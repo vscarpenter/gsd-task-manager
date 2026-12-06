@@ -184,7 +184,7 @@ export function QuadrantPane({
               <span
                 data-testid="quadrant-empty-mark"
                 aria-hidden
-                className="flex h-[60px] w-[60px] items-center justify-center rounded-lg bg-background-muted text-ink-3"
+                className="flex h-[60px] w-[60px] items-center justify-center rounded-lg border border-border/60 bg-card/80 text-ink-3"
               >
                 <QuadrantIcon className="h-6 w-6" />
               </span>
@@ -249,7 +249,7 @@ function PaneList({ wash, children }: { wash: string; children: React.ReactNode 
       <div
         ref={containerRef}
         data-testid="quadrant-list"
-        className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-4 pt-1"
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-4 pt-3"
       >
         <div ref={contentRef} data-testid="quadrant-list-content" className="flex min-h-full flex-col gap-2">
           {children}

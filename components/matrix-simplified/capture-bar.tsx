@@ -86,7 +86,7 @@ function AddButton({ hasTitle }: { hasTitle: boolean }) {
       disabled={!hydrated}
       aria-disabled={!hasTitle}
       className={cn(
-        "touch-target col-start-3 row-start-1 inline-flex h-10 items-center gap-1.5 rounded-lg px-3 text-body font-semibold transition-[background-color,color,transform] duration-[120ms] sm:col-auto sm:row-auto sm:h-9 sm:px-4",
+        "touch-target col-start-3 row-start-1 inline-flex h-10 items-center gap-1.5 rounded-sm px-3 text-body font-semibold transition-[background-color,color,transform] duration-[120ms] sm:col-auto sm:row-auto sm:h-9 sm:px-4",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2",
         hasTitle
           ? "bg-accent text-on-accent hover:bg-accent-hover active:scale-[0.97]"
@@ -317,7 +317,7 @@ export function CaptureBar({ onSubmit, onMoreOptions, inputRef: externalRef }: C
       data-testid="capture-bar"
       onSubmit={submit}
       className={cn(
-        "grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1.5 rounded-xl border border-border bg-card px-3 py-2.5 sm:flex sm:gap-3 sm:px-4 sm:py-3.5",
+        "grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1.5 rounded-lg border border-border bg-card px-3 py-2.5 sm:flex sm:gap-3 sm:px-4 sm:py-3.5",
         // Flat at rest on the hairline; lifts only when engaged (Inkwell flat-at-rest signature).
         "transition-shadow focus-within:border-foreground-muted focus-within:shadow-lg",
         // The input clears its own outline, so the bar carries the focus ring for
@@ -376,7 +376,7 @@ export function CaptureBar({ onSubmit, onMoreOptions, inputRef: externalRef }: C
               // Enters just behind the quadrant pill (40ms) so the trailing controls
               // arrive as one coherent cluster instead of the pill animating alone.
               style={{ animationDelay: "40ms" }}
-              className="touch-target col-start-3 row-start-2 inline-flex items-center gap-1 justify-self-end rounded-md px-2 py-1 text-caption font-medium text-foreground-muted transition-colors hover:bg-background-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 animate-quadrant-pill-in sm:col-auto sm:row-auto"
+              className="touch-target col-start-3 row-start-2 inline-flex items-center gap-1 justify-self-end rounded-sm px-2 py-1 text-caption font-medium text-foreground-muted transition-colors hover:bg-background-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 animate-quadrant-pill-in sm:col-auto sm:row-auto"
             >
               Details
               <ArrowUpRightIcon className="h-3.5 w-3.5" aria-hidden />
