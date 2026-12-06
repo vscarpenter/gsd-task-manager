@@ -17,7 +17,7 @@ FROM --platform=$BUILDPLATFORM oven/bun:1@sha256:3aa040e5445efa09d75bb428a64ba50
 # Real Node runs `next build` here. The oven/bun image links `node` to Bun,
 # and Bun 1.3.14 crashed while exiting after a successful build (exit 132).
 # Copy only the Bun binary so `bun install` stays on Bun and `node` stays Node.
-FROM --platform=$BUILDPLATFORM node:24-trixie-slim@sha256:4d00acb4bcc42c454c4eb801526f7ad7f772ea3bd4fd168c5cc2e384abcbb9d4 AS builder
+FROM --platform=$BUILDPLATFORM node:24-trixie-slim@sha256:83079001d4ca6bf276035aa1c7b819b9542fc87a858a4fdc52ccc014bbf92143 AS builder
 
 COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
 
