@@ -144,10 +144,10 @@ interface TodayHeaderProps {
   children: ReactNode;
 }
 
-/** Three quiet slot pips beside the Today heading — pure visual state, never a badge count. */
+/** Three quiet slot pips beside the Today heading — hidden below sm so 320px phones keep one row. */
 function TodaySlotPips({ count }: { count: number }) {
   return (
-    <span aria-hidden="true" className="inline-flex items-center gap-1 px-1">
+    <span aria-hidden="true" className="hidden items-center gap-1 px-1 sm:inline-flex">
       {Array.from({ length: MAX_PICKS }, (_, slot) => (
         <span
           key={slot}
@@ -174,7 +174,7 @@ function TodayHeader({ now, pickCount, open, panelId, triggerRef, onToggle, chil
             event.currentTarget.focus({ preventScroll: true });
             onToggle();
           }}
-          className={`group ${DISCLOSURE_CONTROL} text-h3 text-foreground`}
+          className={`group ${DISCLOSURE_CONTROL} text-body font-semibold text-foreground sm:text-h3`}
         >
           Today
           <ChevronDownIcon className="size-4 shrink-0 text-foreground-muted transition-transform duration-150 group-aria-expanded:rotate-180" aria-hidden />
@@ -237,7 +237,7 @@ export function TodayStrip({ tasks, onFocusSchedule, ...pickActions }: TodayStri
   const panelId = useId();
 
   return (
-    <div data-testid="today-strip" className="mb-3 rounded-lg border border-border bg-background-accent px-3 py-1.5 sm:px-4">
+    <div data-testid="today-strip" className="mb-3 rounded-lg border border-border bg-background-accent px-2 py-1 sm:px-4 sm:py-1.5">
       <TodayHeader now={today.now} pickCount={today.picks.length} open={open} panelId={panelId} triggerRef={triggerRef} onToggle={() => setOpenOverride(!open)}>
         <ScheduleShortcut tasks={tasks} onFocus={onFocusSchedule} />
       </TodayHeader>
