@@ -20,19 +20,19 @@ class InMemoryStorage implements Storage {
 Object.defineProperty(window, 'localStorage', { value: new InMemoryStorage(), writable: true, configurable: true });
 Object.defineProperty(window, 'sessionStorage', { value: new InMemoryStorage(), writable: true, configurable: true });
 
-// Provide a mock implementation for matchMedia used by Radix components
-if (!window.matchMedia) {
-  window.matchMedia = () => ({
-    matches: false,
-    media: "",
-    onchange: null,
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-    addListener: () => undefined,
-    removeListener: () => undefined,
-    dispatchEvent: () => false
-  }) as MediaQueryList;
-}
+// No media query matches by default. jsdom 31 ships its own matchMedia over a
+// 1024x768 viewport, which would match the app's compact-viewport queries and
+// start the Today strip collapsed, so the stub replaces it.
+window.matchMedia = () => ({
+  matches: false,
+  media: "",
+  onchange: null,
+  addEventListener: () => undefined,
+  removeEventListener: () => undefined,
+  addListener: () => undefined,
+  removeListener: () => undefined,
+  dispatchEvent: () => false
+}) as MediaQueryList;
 
 // Radix Switch and Checkbox measure their button with ResizeObserver, which jsdom lacks.
 if (typeof globalThis.ResizeObserver === "undefined") {

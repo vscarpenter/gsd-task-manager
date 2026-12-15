@@ -1,3 +1,24 @@
+# Dependency update (2026-12-15)
+
+Branch `chore/deps-update-2026-12-15`, off main at `26ef8ca`. Standard tier: the owner asked for `bun audit` and `bun update` across all dependencies.
+
+- [x] Audit before: one low finding, minimatch GHSA-3924-r96c-gp9w (11.0.6 to 11.0.9). Audit after: no vulnerabilities in 733 packages.
+- [x] `bun update` moved 44 transitive packages. Every direct pin is exact, so `bun update --latest` moved the 19 direct root packages, named one by one so `typescript` 6.0.3 stayed.
+- [x] By hand, because bun skips packages named in `overrides`: `vite` 8.4.4, `postcss` 8.5.35, `typescript-eslint` 8.76.0, and `@radix-ui/react-dialog` 1.3.4 in both places, plus ten override-only pins (`minimatch` 11.0.13 clears the advisory).
+- [x] MCP workspace: `@modelcontextprotocol/server` and `client` 2.5.0, `@types/node` 26.6.12, `eventsource` 5.1.7. Its pin test and README line follow.
+- [x] jsdom 31.3.0 is in, after two holds. It ships `matchMedia` over a 1024x768 viewport and applies `<style>` rules with `!important`, so `vitest.setup.ts` always installs the never-matching stub, and the `global-error` palette test expects the control border `#938A7B` that a browser paints.
+- [x] `scripts/license-policy.json`: the ten libvips exceptions move from 1.3.4 to 1.3.5. Same license, same reason.
+- [x] Gates on bun 1.4.5 and Node 26.15.0: unit 5,331 passed in 392 files. Both typechecks, lint, shape, knip, and the license check pass. MCP build, test typecheck, and 626 tests pass. `build:e2e` passes, and Chromium passes 225 specs on the export. bun 1.4.4 accepts the lock under `--frozen-lockfile`.
+- [x] `quality:bundle` failed on `/dashboard`, `/saved`, `/settings`, and `/sweep`. Measured against a build of main's lockfile, in KB gzip: Next 16.5.2 adds about 2.1 to every route, recharts 3.11.3 adds 12.8 to `/dashboard`, and the other bumps add about 1.4. Main already sat 1 to 4 KB over the baseline, inside the 5 KB allowance.
+- [x] The owner chose to keep recharts 3.11.3 and refresh the baseline. `scripts/bundle-budget.json` is rewritten from a `build-local.sh` build, and `quality:bundle` passes.
+
+## Resuming From Here
+
+- **Done:** the update, the guard-test pins, the jsdom 31 test changes, the refreshed bundle baseline, and every local gate.
+- **Next:** CI on the PR, then the owner's review. The version bump the owner asked for is not in this PR, because `pr-shape` fails a bump outside a `chore(release)` PR. It goes with `/release` once this merges.
+- **Blocked:** nothing.
+- **Held back:** `typescript` 6.0.3 (typescript-eslint and Next need the TS 6 compiler API) and MCP Vitest 4.1.12 (the workspace hasn't migrated to Vitest 5).
+
 # Canonical URL and sitemap alignment (2026-11-29)
 
 Branch `fix/seo-canonical-url`, off main at `a12a5705`. Standard tier: four files and no new contract. It answers the preflight scan's "prod missing: canonical" warning.

@@ -25,7 +25,7 @@ describe('package manifest', () => {
       client: manifest.devDependencies['@modelcontextprotocol/client'],
     };
 
-    expect(sdkPins).toEqual({ v1Sdk: undefined, server: '2.4.0', client: '2.4.0' });
+    expect(sdkPins).toEqual({ v1Sdk: undefined, server: '2.5.0', client: '2.5.0' });
   });
 
   it('should_state_the_same_node_floor_in_readme_and_engines', () => {
