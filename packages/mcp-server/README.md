@@ -1014,7 +1014,7 @@ This section states the package's contract for developers and AI assistants who 
 - Skills (`skills/`, loaded by `src/server/skills.ts:loadGsdSkills`): `daily-plan`, `safe-cleanup`, `triage`, `weekly-review`.
 - Module exports: `package.json` `exports` maps `.` to `dist/index.js` and `./types` to `dist/types.js`.
 - `src/index.ts` exports no symbols. It runs `main()` when loaded.
-- Runtime dependencies (`package.json`): `@modelcontextprotocol/server` 2.4.0, `pocketbase` 0.29.0, `zod` 4.6.7.
+- Runtime dependencies (`package.json`): `@modelcontextprotocol/server` 2.5.0, `pocketbase` 0.29.0, `zod` 4.6.7.
 - Local scripts in this directory: `decode-jwt.cjs`, `test-env-vars.js`, and `test-in-claude.sh`. `package.json` `files` leaves them out of the published package.
 
 ### Invariants

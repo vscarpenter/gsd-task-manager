@@ -699,3 +699,10 @@ Adding a wire column is not enough. A client that pulled a record before the col
 - **Vitest captures `console.warn`.** A spy on `process.stderr.write` doesn't see it. The SDK's default skill warning was a bare `console.warn`; `onWarning` routes it to the server's JSON logger.
 - **`npm pack --dry-run --json` changed shape.** npm 10, which ships with Node 22 on CI, prints an array. npm 12 prints an object keyed by package name. A test that parses it handles both.
 - **A new server capability updates the discovery card.** #808 added `resources` for skills, and `/.well-known/mcp/server-card.json` kept `"resources": false` because its test never checked that key. The card test now ties `resources` to the package's `skills/` folder.
+
+## 2026-12-15: dependency update
+
+- **jsdom 31 behaves more like a browser, and tests written against the gaps fail.** It ships `matchMedia` over a 1024x768 viewport, so `(height < 56rem)` matched and the Today strip started collapsed in 21 tests. It also applies `<style>` rules with `!important` and custom properties, so a `toHaveStyle` check on an inline value the stylesheet overrides now fails. Read each failure as "what would a browser do" before holding jsdom back.
+- **bun 1.4.5 leaves the other libc's binaries in `node_modules`.** Once sharp 0.35.6 declared `libc`, bun stopped installing the musl packages on glibc but didn't prune the old copies, and `license:check` reads `node_modules`, so it rejected a version the lock no longer holds. Compare `node_modules/@img/*` with `bun.lock` and remove the strays.
+- **The libvips license exceptions are keyed by version.** A sharp bump moves `@img/sharp-libvips-*`, and all ten entries in `scripts/license-policy.json` move with it.
+- **Measure a bundle change against a build of main, not the baseline file.** Main sat 1 to 4 KB over `bundle-budget.json` inside the allowance, so the baseline alone overstated what the update added.

@@ -61,9 +61,10 @@ describe("GlobalError", () => {
     expect(document.body).toHaveStyle({ background: "#F4F1E9", color: "#211E1A" });
     expect(screen.getByText(/Your data is safe/)).toHaveStyle({ color: "#6E6760" });
     expect(screen.getByText("Try again")).toHaveStyle({ background: "#2C6680" });
+    // The fallback stylesheet's control border wins over the inline hairline.
     expect(screen.getByText("Go home")).toHaveStyle({
       color: "#211E1A",
-      border: "1px solid #D8D1C1",
+      border: "1px solid #938A7B",
     });
   });
 });
