@@ -15,7 +15,8 @@ Branch `chore/deps-update-2026-12-15`, off main at `26ef8ca`. Standard tier: the
 ## Resuming From Here
 
 - **Done:** the update, the guard-test pins, the jsdom 31 test changes, the refreshed bundle baseline, and every local gate.
-- **Next:** CI on the PR, then the owner's review. The version bump the owner asked for is not in this PR, because `pr-shape` fails a bump outside a `chore(release)` PR. It goes with `/release` once this merges.
+- **Merged:** #825 (`fd35d76`), with all 14 checks green.
+- **Next:** the v15.3.1 bump is on `chore/release-15.3.1` as its own `chore(release)` PR, because `pr-shape` fails a bump anywhere else. After it merges: tag `v15.3.1` and create the GitHub release.
 - **Blocked:** nothing.
 - **Held back:** `typescript` 6.0.3 (typescript-eslint and Next need the TS 6 compiler API) and MCP Vitest 4.1.12 (the workspace hasn't migrated to Vitest 5).
 
