@@ -44,3 +44,49 @@ cases:
     head: 5a5885cb02ae3a58fad02a14e6dd0e54a8e93970
     expected_findings: []
     source: healthy PR for PR 520
+
+  - name: pr-14
+    base: eb31f89c2efa8cb8a6e547137f9825080a245a61
+    head: a10b7ce751f3e4e32399dc268be32937e582f210
+    expected_findings:
+      - file: lib/notification-checker.ts
+        line: 61
+        severity: important
+        summary: "Open tasks are queried with where(\"completed\").equals(0), but tasks store completed as a boolean and IndexedDB doesn't index booleans, so the query returns nothing and no reminder fires. getDueSoonCount has the same query, so the badge stays empty too."
+        failure_scenario: "A task created in the app is due in 10 minutes with reminders on. The checker finds zero tasks, shows nothing, and the badge stays empty."
+    source: fixed in PR 545
+  - name: pr-498
+    base: fc30dc6ccc001e94e5c04a82a8bef39fd66b9bbc
+    head: da35c0d1ef1d7322cd190be295019e4dde26651e
+    expected_findings:
+      - file: docker/pb_migrations/1781200000_reencrypt_invalid_prefixed_task_fields.js
+        line: 62
+        severity: important
+        summary: "jsonInput JSON-quotes a bare string before isValidCiphertext runs, so a JSON column that already holds valid ciphertext no longer starts with the enc:v1: prefix and is encrypted a second time. Reads then decrypt one layer and return ciphertext for tags, subtasks and time_entries."
+        failure_scenario: "A task's tags column already holds enc:v1: ciphertext. After the migration, the API returns tags as that ciphertext string instead of [\"home\"]."
+    source: fixed in PR 518
+  - name: pr-531
+    base: 8c746012761d469cba2eb84515bc07b0bb936ea3
+    head: b27731a08755c7e7bf466d6eafff092af9cb10c0
+    expected_findings:
+      - file: components/settings/sync-account-row.tsx
+        line: 102
+        severity: important
+        summary: "readStatus returns null when getSyncStatus fails, and handleSignOut treats null like an empty queue, so it calls disableSync with no confirmation and discards pending changes. Before this change the failed read threw and nothing was signed out."
+        failure_scenario: "Four edits wait in the sync queue and the status read fails. The user clicks Sign out, no warning shows, and the four edits are cleared."
+    source: fixed in PR 778
+  - name: pr-665
+    base: f0d69ba2d4263aa1c6d290e037c37f32e0d921eb
+    head: 1f261acfc36d5c2021c7015a62e37e7b09a35a1f
+    expected_findings: []
+    source: healthy PR for PR 14
+  - name: pr-655
+    base: ff410752127f90d284984739201887584cded9f3
+    head: 7acfb58c44e18440b7fd647a4191fb9e30320a4e
+    expected_findings: []
+    source: healthy PR for PR 498
+  - name: pr-723
+    base: 0dbcef31d63442bca6e0c64c73968cfb64861be1
+    head: e6c6166d6324a670e4e678b620832a2b8f2839b2
+    expected_findings: []
+    source: healthy PR for PR 531
