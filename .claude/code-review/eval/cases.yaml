@@ -1,0 +1,92 @@
+cases:
+  - name: pr-692
+    base: 101ccee8c3b5338353ebf544ab3f1683832c868a
+    head: d9a4e2c60c1686169f53efc1c8539fb9291aa8b2
+    expected_findings:
+      - file: components/matrix-simplified/use-matrix-window-events.ts
+        line: 78
+        severity: important
+        summary: "The delayed URL cleanup for ?action=new-task rebuilds the address from the params captured when the effect ran, so it puts back highlight, smartView or focusQuadrant that the deep-link effect already consumed, and a reload replays that action."
+        failure_scenario: "Open /?action=new-task&highlight=task-1. The task is highlighted and highlight is removed. When the focus timer fires, the URL becomes /?highlight=task-1 again, and a reload highlights the task a second time."
+    source: fixed in PR 699
+  - name: pr-520
+    base: 19c93d97ad25ae60091daba9ba6b25a06e058acd
+    head: 65f15b636d9330141687e0f040b3902547aab192
+    expected_findings:
+      - file: components/matrix-simplified/use-edit-draft-state.ts
+        line: 121
+        severity: important
+        summary: "The editor seeds Reminder as Off for a task with notificationEnabled true and no notifyBefore, which is how createTask stores tasks by default and what the checker reads as \"use the default reminder\". Any save then writes notificationEnabled false, so editing a title turns the reminder off."
+        failure_scenario: "A task captured from the capture bar is due tomorrow, with a 30-minute default reminder. The user fixes a typo in its title and saves. The task is stored with reminders off, and nothing fires."
+    source: fixed in PR 601
+  - name: pr-662
+    base: 0709c882f9ff618f2d372ca334b3c59286f42ae4
+    head: 250d52f1210e45a3c290442d963ca43a91fe1191
+    expected_findings:
+      - file: lib/notifications/reminder-window.ts
+        line: 90
+        severity: important
+        summary: "isReminderDue opens a one-hour window at the end of any snooze, even one that ends before the task's own reminder time. The checker fires then and marks notificationSent, so the reminder at its planned time never comes."
+        failure_scenario: A task is due tomorrow at 15:00 with a 30-minute reminder. At 10:00 today the user snoozes it for 1 hour. At 11:00 a reminder shows and the task is marked sent. At 14:30 tomorrow nothing fires.
+    source: fixed in PR 669
+  - name: pr-656
+    base: dff6f6b0853e8e6c86762481bd19a1f0b9fa3382
+    head: dbca459ff2fc8a02363894098ff90e356ae6d380
+    expected_findings: []
+    source: healthy PR for PR 692
+  - name: pr-650
+    base: b69b359374962c99fbd0ed213dca4c3ba894f343
+    head: 207e2eb8cc222b87f77c31a5ea27508be702855b
+    expected_findings: []
+    source: healthy PR for PR 662
+  - name: pr-555
+    base: 6295abc7bfbe2b4b0a94fe3fb4370661281df1b8
+    head: 5a5885cb02ae3a58fad02a14e6dd0e54a8e93970
+    expected_findings: []
+    source: healthy PR for PR 520
+
+  - name: pr-14
+    base: eb31f89c2efa8cb8a6e547137f9825080a245a61
+    head: a10b7ce751f3e4e32399dc268be32937e582f210
+    expected_findings:
+      - file: lib/notification-checker.ts
+        line: 61
+        severity: important
+        summary: "Open tasks are queried with where(\"completed\").equals(0), but tasks store completed as a boolean and IndexedDB doesn't index booleans, so the query returns nothing and no reminder fires. getDueSoonCount has the same query, so the badge stays empty too."
+        failure_scenario: "A task created in the app is due in 10 minutes with reminders on. The checker finds zero tasks, shows nothing, and the badge stays empty."
+    source: fixed in PR 545
+  - name: pr-498
+    base: fc30dc6ccc001e94e5c04a82a8bef39fd66b9bbc
+    head: da35c0d1ef1d7322cd190be295019e4dde26651e
+    expected_findings:
+      - file: docker/pb_migrations/1781200000_reencrypt_invalid_prefixed_task_fields.js
+        line: 62
+        severity: important
+        summary: "jsonInput JSON-quotes a bare string before isValidCiphertext runs, so a JSON column that already holds valid ciphertext no longer starts with the enc:v1: prefix and is encrypted a second time. Reads then decrypt one layer and return ciphertext for tags, subtasks and time_entries."
+        failure_scenario: "A task's tags column already holds enc:v1: ciphertext. After the migration, the API returns tags as that ciphertext string instead of [\"home\"]."
+    source: fixed in PR 518
+  - name: pr-531
+    base: 8c746012761d469cba2eb84515bc07b0bb936ea3
+    head: b27731a08755c7e7bf466d6eafff092af9cb10c0
+    expected_findings:
+      - file: components/settings/sync-account-row.tsx
+        line: 102
+        severity: important
+        summary: "readStatus returns null when getSyncStatus fails, and handleSignOut treats null like an empty queue, so it calls disableSync with no confirmation and discards pending changes. Before this change the failed read threw and nothing was signed out."
+        failure_scenario: "Four edits wait in the sync queue and the status read fails. The user clicks Sign out, no warning shows, and the four edits are cleared."
+    source: fixed in PR 778
+  - name: pr-665
+    base: f0d69ba2d4263aa1c6d290e037c37f32e0d921eb
+    head: 1f261acfc36d5c2021c7015a62e37e7b09a35a1f
+    expected_findings: []
+    source: healthy PR for PR 14
+  - name: pr-655
+    base: ff410752127f90d284984739201887584cded9f3
+    head: 7acfb58c44e18440b7fd647a4191fb9e30320a4e
+    expected_findings: []
+    source: healthy PR for PR 498
+  - name: pr-723
+    base: 0dbcef31d63442bca6e0c64c73968cfb64861be1
+    head: e6c6166d6324a670e4e678b620832a2b8f2839b2
+    expected_findings: []
+    source: healthy PR for PR 531
