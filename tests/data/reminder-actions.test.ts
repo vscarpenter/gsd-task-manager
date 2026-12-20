@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMockTask } from "@/tests/fixtures";
+import { clearAppCaches } from "@/lib/browser-cache";
 import { getDb } from "@/lib/db";
 import { runBackgroundNotifications, type BackgroundContext } from "@/lib/notifications/background";
 import { showSweepReminder, showTaskNotification } from "@/lib/notifications/display";
@@ -375,6 +376,32 @@ describe("the buttons on a shown reminder", () => {
 
     expect(showNotification).toHaveBeenCalledOnce();
     expect(showNotification.mock.calls[0][1]?.actions ?? []).toEqual(buttons);
+  });
+});
+
+describe("sign-out and Reset Everything", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  // Both call clearAppCaches. A click left for the account that just closed must not act for the next one.
+  it("clear a pending click along with the app's other caches", async () => {
+    const named = new Map<string, ReturnType<typeof createControlCache>>();
+    const storage = {
+      open: vi.fn(async (name: string) => {
+        if (!named.has(name)) named.set(name, createControlCache());
+        return named.get(name)!.cache;
+      }),
+      keys: vi.fn(async () => [...named.keys()]),
+      delete: vi.fn(async (name: string) => named.delete(name)),
+    };
+    vi.stubGlobal("caches", storage);
+    const { worker } = createWorker();
+    await handleReminderClick({ ...worker, caches: storage }, { action: "complete", data: REMINDER }, CLICKED_AT);
+    expect(named.size).toBe(1);
+
+    await clearAppCaches();
+
+    expect(named.size).toBe(0);
+    expect(await takeReminderActions(storage)).toEqual([]);
   });
 });
 
