@@ -80,9 +80,9 @@ export const NOTIFICATION_TIMING = {
 
 export const NOTIFICATION_ASSETS = {
   /** Path to 192x192 icon for notifications and PWA */
-  ICON_192: '/icon-192.png',
+  ICON_192: '/icons/icon-192.png',
   /** Path to badge icon for notifications */
-  BADGE: '/icon-192.png'
+  BADGE: '/icons/icon-192.png'
 } as const;
 
 export const TIME_UTILS = {

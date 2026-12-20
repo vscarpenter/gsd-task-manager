@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { describe, it, expect } from "vitest";
 import {
   DND_CONFIG,
@@ -71,12 +73,11 @@ describe("constants", () => {
   });
 
   describe("NOTIFICATION_ASSETS", () => {
-    it("has 192x192 icon path", () => {
-      expect(NOTIFICATION_ASSETS.ICON_192).toBe("/icon-192.png");
-    });
-
-    it("has badge icon path", () => {
-      expect(NOTIFICATION_ASSETS.BADGE).toBe("/icon-192.png");
+    // Checked against the files that ship. A literal here once matched the constant
+    // and not the file, so foreground reminders asked for an icon that returned a 404.
+    it.each(Object.entries(NOTIFICATION_ASSETS))("%s points at a file in public/", (_name, path) => {
+      expect(path.startsWith("/")).toBe(true);
+      expect(existsSync(join(process.cwd(), "public", path))).toBe(true);
     });
   });
 
