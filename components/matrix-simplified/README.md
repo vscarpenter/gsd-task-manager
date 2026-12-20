@@ -262,12 +262,14 @@ Task actions and shared hooks:
 - `index.tsx:handleEditSubmit`: calls `createTask` from `@/lib/tasks` without a `taskId`, or `saveEditedTask` with one. It shows "Task added" or "Task updated".
 - `index.tsx:handleDelete`: calls `deleteTask(task.id)` from `@/lib/tasks`, then `handleSuccess("Task deleted. It's in Trash.", undo)` from `useErrorHandlerWithUndo`. Undo calls `restoreTask(task)`.
 - `index.tsx:subscribeShowCompleted`: adds and removes a window listener for `SHOW_COMPLETED_EVENT` from `@/lib/preferences/show-completed`.
+- `index.tsx:MatrixSimplified`: calls `useReminderActions` from `@/lib/notifications/use-reminder-actions`. A reminder click opens the task inspector, or runs `handleToggle(task, true, handleSuccess)` or `handleSnooze` (ADR 0025).
 - `index.tsx:focusQuadrant`: calls `target.focus({ preventScroll: true })`, then `target.scrollIntoView({ block: "nearest", behavior: "auto" })`.
 - `index.tsx:handleDelete`: calls `scheduleCardFocus(nextId)` after a delete. The grid's `onToggleComplete` does the same after a completion.
 - `index.tsx:MatrixSimplified`: the grid's `onSave` calls `captureInputRef.current?.focus()` after `handleSaveForLater` resolves `true`. The `CaptureBar` `onSubmit` reveals the new card with `highlightTaskById(id, { focus: false })`.
 - `app-shell.tsx:openCommandPalette`: dispatches `new CustomEvent(OPEN_COMMAND_PALETTE_EVENT)` on `window`. The constant comes from `@/lib/use-command-palette`.
 - `app-shell.tsx:AppShell`: adds and removes a window listener for `APP_PREFERENCES_EVENT`, and `useHelpDrawerOpen` one for `"gsd:open-help"`. It calls `getAppPreferences()` from `@/lib/smart-views` on mount.
 - `app-shell.tsx:AppShell`: calls `useAppShortcuts` from `@/lib/use-app-shortcuts` and `useShellCommandHandlers` from `@/lib/use-shell-command-handlers`.
+- `app-shell.tsx:AppShell`: calls `useReminderClickRoute` from `@/lib/notifications/use-reminder-actions`. A reminder clicked while another view shows brings the window to the matrix.
 - `use-pinned-stage-fit.ts:usePinnedStageFit`: toggles `data-unpinned` on the column, adds and removes a window `"resize"` listener, and observes `main` and the stage with a `ResizeObserver`. Cleanup removes the attribute.
 - `topbar.tsx:SimplifiedTopbar`: calls `useSyncStatus` from `@/lib/hooks/use-sync-status` and `useScrollChrome(quietOnScroll)` from `@/lib/use-scroll-chrome`.
 - `icon-rail.tsx:DesktopIconRail`: reads `readRailCollapsed` as initial state and calls `writeRailCollapsed(collapsed)` in an effect. Both come from `@/lib/preferences/icon-rail`.

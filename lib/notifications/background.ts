@@ -2,11 +2,12 @@ import type { NotificationSettings, TaskRecord } from '@/lib/types';
 import { isReminderDue, isQuietAt } from './reminder-window';
 import { CONTROL_CACHE, NOTIFICATION_LOCK, RESET_MARKER_URL } from './coordination';
 import { markBackgroundReminder, openReminderDatabase, readReminderSnapshot } from './background-db';
+import { reminderButtons, type ReminderButton } from './reminder-actions';
 
 export interface BackgroundContext {
   indexedDB: IDBFactory;
-  Notification: { permission: NotificationPermission };
-  registration: { showNotification: (title: string, options: NotificationOptions & { renotify?: boolean }) => Promise<void> };
+  Notification: { permission: NotificationPermission; maxActions?: number };
+  registration: { showNotification: (title: string, options: NotificationOptions & { renotify?: boolean; actions?: ReminderButton[] }) => Promise<void> };
   navigator: {
     locks?: { request: (name: string, run: () => Promise<void>) => Promise<void> };
     setAppBadge?: (count: number) => Promise<void>;
@@ -36,6 +37,7 @@ async function notifyTask(context: BackgroundContext, db: IDBDatabase, task: Tas
       icon: '/icons/icon-192.png', badge: '/icons/icon-192.png',
       tag: `task-${task.id}`, silent: !settings.soundEnabled, renotify: true,
       data: { taskId: task.id, dueDate: task.dueDate },
+      actions: reminderButtons(context.Notification.maxActions),
     });
     await markBackgroundReminder(db, task, now);
   } catch {

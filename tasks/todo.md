@@ -1,3 +1,33 @@
+# Reminder actions on the web (2026-12-19)
+
+Branch `feat/reminder-actions`, off main at `28c1aa44`. Non-trivial tier: 15 files, a new contract between the service worker and the app, and ADR 0025. The owner approved the feature and its two rules, and the coordinator's brief stood in for `tasks/spec.md`.
+
+A click on a web reminder now opens its task. Where the browser draws notification buttons, a reminder carries Complete and Snooze 1 hour. The service worker writes no task: it leaves what the click asked for in `gsd-control-v1`, and the matrix does the work.
+
+- [x] Red, then green, one behavior at a time. `tests/data/reminder-actions.test.ts` and `tests/data/use-reminder-actions.test.ts` name each one in a `describe` block.
+- [x] Mutation check. Breaking the guards in the hook and the plan failed 11 unit tests. Serving the old `sw.js` listener failed both e2e tests.
+- [x] `MatrixSimplified` sat at its 268-line shape baseline. The hook call took the line that joining the two-line `handleInspectOpen` arrow freed.
+- [x] TLA+ reminder model: all six configs match before and after. The change writes no reminder field. Snooze reaches `snoozeTask` through `handleSnooze`, which the model already has as `YouSnooze`. The sync commit stays at `dd32e08c`.
+- [x] Browser, Chromium 160 on the production build under the production CSP: 13 journeys pass on the final code. They run the shipped `notificationclick` listener in the real worker with a script-built event. They cover three time zones, 320 and 1280 px, light and dark, and the keyboard.
+- [x] Found on the export e2e run: the production build dropped the hook's `if (!worker) return;`, and 13 older tests failed at matrix mount. The hook now tests `"serviceWorker" in navigator` first, and the compiled chunk keeps the check.
+- [x] Found on the WebKit e2e run: 3 tests failed on `Cache API operation failed: Context is stopped`. WebKit logs it when a page leaves during a cache read, and the hook read on every matrix mount. The mount read now needs a service worker and granted notification permission.
+- [x] Gates on the final code: unit 5,411 tests in 394 files, both typechecks, lint, shape, knip, build, and the bundle budget. `/` grows 916 bytes gzip and every other route about 440.
+- [x] Export e2e on the final code: Chromium 227 passed. Firefox 210 passed and 17 skipped.
+- [ ] Export e2e in WebKit on the final code. The one full run came before the two fixes above: 199 passed, 20 skipped, 8 failed. Four of the 8 fail on main too (`toast-undo-key`). The Mac's window server restarted at 23:32Z, and WebKit hasn't launched since.
+- [x] Docs: ADR 0025, `lib/notifications/README.md`, `components/matrix-simplified/README.md`, and `.claude/rules/sw-cache.md`.
+- [x] Found by a blind review, and confirmed in Chromium 160: the worker picked "the matrix window" by `client.url`, which is the URL a window was created with. A window opened on the matrix and moved to Settings got a message nothing heard, and the click did nothing. The worker now nudges the app window used last, and `useReminderClickRoute` in `AppShell` goes to the matrix from another view. A third e2e test failed first and passes now.
+- [x] Same review: the matrix's runs go one at a time, the docs say a click writes no task (the background check still marks reminders sent), and 14 mutations each fail a unit test, four of them survivors the review found.
+- [x] Gates after that fix: unit 5,421 tests, both typechecks, lint, shape, knip, build, and the bundle budget. The one reminder spec passes in headless Chromium, 3 of 3. The rest of the e2e suite hasn't run on this code.
+- [ ] The branch now changes 16 counted files, one over the PR-shape limit (`components/matrix-simplified/app-shell.tsx` joined). The PR needs the `large-pr` label, or the ADR moves to its own PR.
+
+## Resuming From Here
+
+- **Done:** the feature, its tests, the docs, and every local gate, committed on `feat/reminder-actions`. Nothing is pushed.
+- **Next:** the owner reviews, then pushes and opens the PR. Run `bun run test:e2e:export -- --project=webkit` once the Mac has a desktop session again. A real click on a real notification still needs a person: Chrome on a desktop, then Safari and Firefox for the click-only path.
+- **Blocked:** the WebKit rerun. It needs a desktop session on the Mac.
+- **Assumptions:** a click stays fresh for five minutes. The matrix reads the cache at mount only with a service worker and granted notification permission. The click opens the read-only inspector, and an open dialog gets a toast that names the task. The worker never navigates a window that shows another page. The `new Notification()` fallback keeps its focus-only click. No help text or release note changed.
+- **Known limits:** Sign-out and Reset Everything delete `gsd-control-v1` with every other `gsd-` cache, so a click made just before either one does nothing. A tab that loaded before the release acts only after its next reload. On the dev server, a spec on the full Chromium channel can fail on a `/favicon.ico` 404, as `background-reminders.spec.ts` does on main.
+
 # Dependency update (2026-12-15)
 
 Branch `chore/deps-update-2026-12-15`, off main at `26ef8ca`. Standard tier: the owner asked for `bun audit` and `bun update` across all dependencies.

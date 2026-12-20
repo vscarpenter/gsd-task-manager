@@ -12,6 +12,7 @@ import {
 } from "./permissions";
 import { createLogger } from "@/lib/logger";
 import { isResetPending } from "@/lib/reset-lock";
+import { reminderButtons, type ReminderButton } from "./reminder-actions";
 
 const logger = createLogger("NOTIFICATIONS");
 
@@ -117,13 +118,16 @@ function shouldShowTaskNotification(
  */
 async function displayNotification(
   title: string,
-  options: NotificationOptions
+  options: NotificationOptions,
+  buttons: ReminderButton[] = []
 ): Promise<boolean> {
   const registration = await getActiveServiceWorker();
   if (isResetPending()) return false;
 
   if (registration?.showNotification) {
-    await registration.showNotification(title, options);
+    // Only a service worker notification can carry buttons. The constructor below throws on them.
+    const withButtons: NotificationOptions & { actions: ReminderButton[] } = { ...options, actions: buttons };
+    await registration.showNotification(title, buttons.length > 0 ? withButtons : options);
     return true;
   }
 
@@ -156,7 +160,8 @@ export async function showTaskNotification(
   try {
     const title = getNotificationTitle(task, minutesUntil);
     const options = createNotificationOptions(task, settings);
-    return await displayNotification(title, options);
+    const { maxActions } = Notification as { maxActions?: number };
+    return await displayNotification(title, options, reminderButtons(maxActions));
   } catch (error) {
     logger.error("Error showing notification", error instanceof Error ? error : new Error(String(error)));
     return false;
