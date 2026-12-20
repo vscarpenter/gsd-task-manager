@@ -1,3 +1,18 @@
+# Release prep: v15.4.0 (2026-12-20)
+
+Branch `chore/release-15.4.0`, off main at `7f20215e`. Standard tier: the version in two files, and three new entries in `lib/whats-new/whats-new.json`.
+
+- [x] `package.json` and `README.md` say 15.4.0. It's a minor bump for two features, #829 and #830.
+- [x] Notes for web 15.4.0, Apple 4.1.0, and Android 1.0.1. This file is the authority, and both apps copy it byte for byte.
+- [x] Gates: unit 5,461 tests, both typechecks, lint, shape, and knip.
+
+## Resuming From Here
+
+- **Done:** the bump and the notes, open as #831, the `chore(release): v15.4.0` PR.
+- **Next:** the owner's review and merge. After it merges: tag `v15.4.0` and create the GitHub release.
+- **Blocked:** nothing.
+- **Assumptions:** the Apple notes name the account hold, which is open as gsd-iosapp #125. The Android notes name the refresh fix, which is open as gsd-android #128. If either stays out of its release, its line comes out of the notes.
+
 # Reminder actions on the web (2026-12-19)
 
 Branch `feat/reminder-actions`, off main at `28c1aa44`. Non-trivial tier: 15 files, a new contract between the service worker and the app, and ADR 0025. The owner approved the feature and its two rules, and the coordinator's brief stood in for `tasks/spec.md`.

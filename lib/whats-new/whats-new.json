@@ -4,6 +4,25 @@
   "releases": [
     {
       "platform": "web",
+      "version": "15.4.0",
+      "date": "2026-12-20",
+      "notable": true,
+      "headline": "A click on a reminder now opens its task.",
+      "new": [
+        "A click on a reminder opens its task in GSD.",
+        "Where your browser shows notification buttons, a reminder has Complete and Snooze 1 hour.",
+        "Returning a Saved task to the matrix offers the due presets None, Today, This week, and Next week.",
+        "A returned task can be All day or keep a due time."
+      ],
+      "improved": [
+        "The weekly sweep offers the same due choices when you return a task."
+      ],
+      "fixed": [
+        "A reminder shown while GSD is open has its icon and badge again."
+      ]
+    },
+    {
+      "platform": "web",
       "version": "15.2.0",
       "date": "2026-11-27",
       "notable": false,
@@ -336,6 +355,31 @@
     },
     {
       "platform": "apple",
+      "version": "4.1.0",
+      "date": "2026-12-20",
+      "notable": true,
+      "headline": "A color band on each quadrant, and safer sync and import.",
+      "new": [],
+      "improved": [
+        "Each quadrant's heading sits on a band in the quadrant's color, so the matrix reads by region.",
+        "Tags are graphite gray on cards and in the editor, which makes them easier to read."
+      ],
+      "fixed": [
+        "When your session ends, GSD says so and asks you to sign in again. Your unsynced changes wait for that sign-in.",
+        "After you sign in to a different account, GSD syncs nothing until you choose what to do with the tasks on this device. If you quit before choosing, it asks again.",
+        "Signing in to a different account and choosing Keep my tasks no longer deletes the synced tasks on this device.",
+        "A sign-out sticks, even when it lands while GSD is renewing your session.",
+        "Erase All Data checks your session before it erases synced tasks. With an ended session, it used to report success and leave your tasks in your account.",
+        "Importing an older backup with Merge no longer moves a current task into the archive or Trash.",
+        "Replace keeps a task that the backup lists but GSD can't read.",
+        "Replace refuses a file with no task it can read, and changes nothing.",
+        "A task you archive or move to Trash right after editing it no longer comes back.",
+        "Undoing a move to Trash cancels its pending synced delete. Replacing tasks from a backup clears pending changes for the tasks it removes.",
+        "Sync checks a task's version before applying an edit or delete so it can preserve newer changes from another device."
+      ]
+    },
+    {
+      "platform": "apple",
       "version": "4.0.1",
       "date": "2026-11-15",
       "notable": false,
@@ -479,6 +523,25 @@
       ],
       "fixed": [
         "Archiving a task removes its synced copy, so it can't reappear on another device."
+      ]
+    },
+    {
+      "platform": "android",
+      "version": "1.0.1",
+      "date": "2026-12-20",
+      "notable": false,
+      "headline": null,
+      "new": [],
+      "improved": [],
+      "fixed": [
+        "Save keeps a tag or subtask you typed but didn't add.",
+        "Closing the editor asks before it discards a tag or subtask you typed.",
+        "Replace keeps a task that the backup lists but GSD can't read.",
+        "Replace refuses a file with no task it can read, and changes nothing.",
+        "A change that failed to sync gets its retries back when sync runs again.",
+        "A permission error during sync no longer signs you out.",
+        "A sign-out sticks, even when it lands while GSD is renewing your session.",
+        "Erase all data checks your session before it erases synced tasks. With an ended session, it used to report success and leave your tasks in your account."
       ]
     },
     {
