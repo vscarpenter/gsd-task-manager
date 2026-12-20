@@ -8,10 +8,10 @@ Branch `chore/release-15.4.0`, off main at `7f20215e`. Standard tier: the versio
 
 ## Resuming From Here
 
-- **Done:** the bump and the notes, committed on `chore/release-15.4.0`. Nothing is pushed.
-- **Next:** the owner's review, then the push and the `chore(release): v15.4.0` PR. After it merges: tag `v15.4.0` and create the GitHub release.
+- **Done:** the bump and the notes, open as #831, the `chore(release): v15.4.0` PR.
+- **Next:** the owner's review and merge. After it merges: tag `v15.4.0` and create the GitHub release.
 - **Blocked:** nothing.
-- **Assumptions:** the Apple notes name the account hold, which isn't on `gsd-iosapp` main yet. The Android notes name the refresh fix, which is still open as gsd-android #128. If either stays out of its release, its line comes out of the notes.
+- **Assumptions:** the Apple notes name the account hold, which is open as gsd-iosapp #125. The Android notes name the refresh fix, which is open as gsd-android #128. If either stays out of its release, its line comes out of the notes.
 
 # Reminder actions on the web (2026-12-19)
 
