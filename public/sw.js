@@ -276,8 +276,8 @@ function createSafePageRequest(request, safeUrl) {
 	});
 }
 
-// Handle notification clicks. The worker never writes a task. It leaves what
-// the click asked for in the control cache and brings up a matrix window, and
+// Handle notification clicks. A click never writes a task here. It leaves what
+// the click asked for in the control cache and brings up an app window, and
 // the app does the work there (ADR 0025, lib/notifications/reminder-actions.ts).
 self.addEventListener("notificationclick", (event) => {
 	event.notification.close();

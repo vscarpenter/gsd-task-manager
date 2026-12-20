@@ -44,6 +44,8 @@ waiting for that lock, so an active worker stops between deliveries. Keep
 ## Reminder clicks (ADR 0025)
 
 The `notificationclick` listener calls `handleReminderClick`, which the same
-generated file exports. The worker never writes a task. It leaves what the click
-asked for in `gsd-control-v1` and shows a matrix window, and the app does the
-work. Don't add a task write or a URL parameter to that path.
+generated file exports. A click never writes a task in the worker. It leaves
+what the click asked for in `gsd-control-v1` and shows an app window, and the app
+does the work. Don't add a task write or a URL parameter to that path. Don't pick
+a window by its URL either: the worker sees the URL a window was created with,
+and the app changes views without loading a page.

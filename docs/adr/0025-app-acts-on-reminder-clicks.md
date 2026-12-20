@@ -31,8 +31,10 @@ Three facts shaped the design.
 
 Two rules hold for every reminder click.
 
-1. One writer. The service worker never writes a task or a sync row. Complete
-   and Snooze run in the app, through the handlers a tap on a card uses.
+1. One writer. A notification click never writes a task or a sync row in the
+   service worker. Complete and Snooze run in the app, through the handlers a
+   tap on a card uses. (The worker's background reminder check still marks a
+   reminder as sent, as it did before this change.)
 2. A URL never changes a task. This feature reads nothing from the URL, so a
    link can't complete, snooze, or open a task.
 
@@ -44,15 +46,29 @@ Two rules hold for every reminder click.
 `/.gsd-reminder-action/`. `kind` is `open`, `complete`, or `snooze`, and `at`
 is the click time. The record holds no title and no task content.
 
-The worker then shows the app. If a window already shows the matrix, the worker
-focuses it and posts `{ type: "gsd:reminder-action" }`. That message names no
-task. With no matrix window, the worker opens `/`. It never navigates a window
-that shows another page, because that window may hold unsaved work.
+The worker then shows the app. It focuses the app window used last and posts
+`{ type: "gsd:reminder-action" }`. That message names no task. With no app
+window, the worker opens `/`.
+
+The worker can't tell which view a window shows. A window's URL, as the worker
+sees it, is the one the window was created with, and the app changes views
+without loading a page. A first build picked "the matrix window" by that URL.
+A window opened on the matrix and moved to Settings then got a message nothing
+heard, and the click did nothing. So the worker picks no view. It passes over
+one window only, the sign-in popup, which loads its callback page under
+`/auth/` and has a sign-in to finish.
 
 ### What the app does
 
+`useReminderClickRoute` runs in `AppShell`, which every view but the sign-in
+popup uses. When the worker's message arrives in a window that shows another view, it goes to the matrix, as a tap on
+the rail would. It leaves a view with a dialog open where it is, because that
+dialog may be a sign-in, an import, or a reset in progress. The action then
+waits for the matrix, for as long as the click stays fresh.
+
 `useReminderActions` runs when the matrix mounts and when the worker's message
-arrives. At mount it reads the cache only where a service worker exists and
+arrives. Its runs go one at a time, so a second click reads what the first one
+wrote. At mount it reads the cache only where a service worker exists and
 notification permission is granted. No reminder can be clicked without both.
 The worker's message always triggers a read.
 

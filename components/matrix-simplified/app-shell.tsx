@@ -18,6 +18,7 @@ import {
 import { OPEN_COMMAND_PALETTE_EVENT } from "@/lib/use-command-palette";
 import { useShellCommandHandlers } from "@/lib/use-shell-command-handlers";
 import { useAppShortcuts } from "@/lib/use-app-shortcuts";
+import { useReminderClickRoute } from "@/lib/notifications/use-reminder-actions";
 import { cn } from "@/lib/utils";
 
 /**
@@ -106,6 +107,8 @@ export function AppShell({
     onReview: shortcutHandlers.onReview,
     onFocusQuadrant: shortcutHandlers.onFocusQuadrant,
   });
+  // Every view but the sign-in popup uses this shell, so a reminder clicked on any of them reaches the matrix.
+  useReminderClickRoute();
 
   useEffect(() => {
     let cancelled = false;

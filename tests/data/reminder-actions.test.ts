@@ -99,32 +99,70 @@ describe("a reminder click in the worker", () => {
     expect(await takeReminderActions(control.storage)).toEqual([{ taskId: "task-1", kind: "complete", at: CLICKED_AT }]);
   });
 
-  it("focuses an open matrix window and nudges it, with nothing in the message but its type", async () => {
+  // A window's URL is the one it was created with. The app changes views without loading a page,
+  // so that URL doesn't say what the window shows now. The worker takes the window used last, and
+  // the app goes to the matrix itself (useReminderClickRoute).
+  it("focuses the window used last and nudges it, whatever route its URL names", async () => {
     const settings = appWindow("/settings/");
     const matrix = appWindow("/?highlight=abc#top");
     const { worker, openWindow, control } = createWorker([settings, matrix]);
 
     await handleReminderClick(worker, { action: "snooze", data: REMINDER }, CLICKED_AT);
 
-    expect(matrix.focus).toHaveBeenCalledOnce();
-    expect(matrix.postMessage).toHaveBeenCalledExactlyOnceWith({ type: REMINDER_ACTION_MESSAGE });
-    expect(settings.focus).not.toHaveBeenCalled();
-    expect(settings.postMessage).not.toHaveBeenCalled();
+    expect(settings.focus).toHaveBeenCalledOnce();
+    expect(settings.postMessage).toHaveBeenCalledExactlyOnceWith({ type: REMINDER_ACTION_MESSAGE });
+    expect(matrix.focus).not.toHaveBeenCalled();
+    expect(matrix.postMessage).not.toHaveBeenCalled();
     expect(openWindow).not.toHaveBeenCalled();
     expect(await takeReminderActions(control.storage)).toEqual([{ taskId: "task-1", kind: "snooze", at: CLICKED_AT }]);
   });
 
-  it("opens the matrix in a new window when the open ones show other routes or other sites", async () => {
-    const settings = appWindow("/settings/");
+  it("opens the matrix in a new window when the only windows are other sites or the sign-in popup", async () => {
+    const popup = appWindow("/auth/callback/?code=abc");
     const elsewhere = appWindow("/", "https://other.test");
-    const { worker, openWindow } = createWorker([elsewhere, settings]);
+    const { worker, openWindow } = createWorker([elsewhere, popup]);
 
     await handleReminderClick(worker, { action: "", data: REMINDER }, CLICKED_AT);
 
     expect(openWindow).toHaveBeenCalledExactlyOnceWith("/");
-    expect(settings.focus).not.toHaveBeenCalled();
-    expect(elsewhere.focus).not.toHaveBeenCalled();
-    expect(elsewhere.postMessage).not.toHaveBeenCalled();
+    for (const untouched of [popup, elsewhere]) {
+      expect(untouched.focus).not.toHaveBeenCalled();
+      expect(untouched.postMessage).not.toHaveBeenCalled();
+    }
+  });
+
+  // The popup loads its callback page, so its URL does name it. It has a sign-in to finish.
+  it("passes over the sign-in popup for the app window behind it", async () => {
+    const popup = appWindow("/auth/callback/?code=abc");
+    const dashboard = appWindow("/dashboard/");
+    const { worker, openWindow } = createWorker([popup, dashboard]);
+
+    await handleReminderClick(worker, { action: "complete", data: REMINDER }, CLICKED_AT);
+
+    expect(dashboard.focus).toHaveBeenCalledOnce();
+    expect(dashboard.postMessage).toHaveBeenCalledExactlyOnceWith({ type: REMINDER_ACTION_MESSAGE });
+    expect(popup.focus).not.toHaveBeenCalled();
+    expect(popup.postMessage).not.toHaveBeenCalled();
+    expect(openWindow).not.toHaveBeenCalled();
+  });
+
+  it("asks for every window, including one the worker doesn't control yet", async () => {
+    const { worker } = createWorker([appWindow("/")]);
+
+    await handleReminderClick(worker, { action: "", data: REMINDER }, CLICKED_AT);
+
+    expect(worker.clients.matchAll).toHaveBeenCalledExactlyOnceWith({ type: "window", includeUncontrolled: true });
+  });
+
+  // The control cache also holds the reset marker. A task id can't name its way out of the pending path.
+  it("keeps the record inside the pending path, whatever the task id holds", async () => {
+    const taskId = "x/../../.gsd-reset-pending";
+    const { worker, control } = createWorker();
+
+    await handleReminderClick(worker, { action: "complete", data: { taskId } }, CLICKED_AT);
+
+    expect([...control.entries.keys()]).toEqual([expect.stringContaining(`${ORIGIN}/.gsd-reminder-action/`)]);
+    expect(await takeReminderActions(control.storage)).toEqual([{ taskId, kind: "complete", at: CLICKED_AT }]);
   });
 
   it("still nudges the matrix window when the browser refuses to focus it", async () => {
@@ -350,7 +388,8 @@ describe("public/sw.js on a notification click", () => {
     const openWindow = vi.fn(async (_url: string) => null);
     const openDatabase = vi.fn();
     const scope: Record<string, unknown> = {
-      URL, URLSearchParams, Request, Response, Headers, console,
+      // Date too: the scripts run in their own realm, and a test clock has to reach them.
+      URL, URLSearchParams, Request, Response, Headers, console, Date,
       location: { origin: ORIGIN },
       registration: { scope: `${ORIGIN}/`, showNotification: vi.fn() },
       clients: { matchAll: vi.fn(async () => windows), openWindow, claim: vi.fn() },
@@ -376,18 +415,20 @@ describe("public/sw.js on a notification click", () => {
     return { click, control, openWindow, openDatabase };
   }
 
-  it("closes the reminder, leaves the action, opens the matrix, and never opens IndexedDB", async () => {
+  it("closes the reminder, leaves the action stamped with the click's time, opens the matrix, and never opens IndexedDB", async () => {
+    vi.useFakeTimers({ now: CLICKED_AT, toFake: ["Date"] });
     const { click, control, openWindow, openDatabase } = bootWorker();
 
     const close = await click("complete", REMINDER);
+    vi.useRealTimers();
 
     expect(close).toHaveBeenCalledOnce();
     expect(openWindow).toHaveBeenCalledExactlyOnceWith("/");
     expect(openDatabase).not.toHaveBeenCalled();
-    expect(await takeReminderActions(control.storage)).toEqual([{ taskId: "task-1", kind: "complete", at: expect.any(Number) }]);
+    expect(await takeReminderActions(control.storage)).toEqual([{ taskId: "task-1", kind: "complete", at: CLICKED_AT }]);
   });
 
-  it("nudges an open matrix window with a message that names no task", async () => {
+  it("nudges an open app window with a message that names no task", async () => {
     const matrix = appWindow("/");
     const { click, openWindow } = bootWorker([matrix]);
 

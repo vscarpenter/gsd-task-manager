@@ -6,11 +6,14 @@ import { getDb } from "@/lib/db";
 import { RESET_PENDING_KEY } from "@/lib/reset-lock";
 import { handleSnooze, handleToggle } from "@/components/matrix-simplified/task-actions";
 import { handleReminderClick, REMINDER_ACTION_MESSAGE } from "@/lib/notifications/reminder-actions";
-import { useReminderActions } from "@/lib/notifications/use-reminder-actions";
+import { useReminderActions, useReminderClickRoute } from "@/lib/notifications/use-reminder-actions";
 import type { TaskRecord } from "@/lib/types";
 
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }));
 vi.mock("@/lib/confetti", () => ({ celebrateCompletion: vi.fn() }));
+
+const route = vi.hoisted(() => ({ pathname: "/", push: vi.fn() }));
+vi.mock("next/navigation", () => ({ usePathname: () => route.pathname, useRouter: () => ({ push: route.push }) }));
 
 const ORIGIN = "https://gsd.test";
 const MINUTE = 60_000;
@@ -61,6 +64,7 @@ beforeEach(async () => {
   await Promise.all(db.tables.map((table) => table.clear()));
   localStorage.clear();
   vi.clearAllMocks();
+  route.pathname = "/";
   control = createControlCache();
   serviceWorker = new EventTarget();
   vi.stubGlobal("caches", control.storage);
@@ -310,8 +314,9 @@ describe("when the matrix acts", () => {
     expect(await getDb().tasks.get("task-1")).toMatchObject({ completed: true });
   });
 
-  it("does nothing in a browser with a service worker and no Cache Storage", async () => {
+  it("does nothing, and reports no error, in a browser with a service worker and no Cache Storage", async () => {
     vi.stubGlobal("caches", undefined);
+    const reported = vi.spyOn(console, "error").mockImplementation(() => {});
     await getDb().tasks.put(createMockTask({ id: "task-1" }));
 
     const matrix = openMatrix();
@@ -319,6 +324,8 @@ describe("when the matrix acts", () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
 
     expect(toast).not.toHaveBeenCalled();
+    expect(reported).not.toHaveBeenCalled();
+    reported.mockRestore();
     expect(() => matrix.unmount()).not.toThrow();
   });
 
@@ -341,5 +348,102 @@ describe("when the matrix acts", () => {
     expect(control.storage.open).not.toHaveBeenCalled();
     expect((await getDb().tasks.get("task-1"))?.completed).toBe(false);
     expect(() => matrix.unmount()).not.toThrow();
+  });
+});
+
+describe("two nudges close together", () => {
+  // Each nudge starts a run. Left to overlap, the second would read the task before the first
+  // run's write landed, and complete it again.
+  it("acts on one run at a time, so the second Complete finds the task already complete", async () => {
+    const db = getDb();
+    await db.tasks.put(createMockTask({ id: "task-1" }));
+    let release = () => {};
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    const slowComplete = vi.fn(async (task: TaskRecord) => { await held; return handleToggle(task, true, offerUndo); });
+    renderHook(() => useReminderActions({ open, complete: slowComplete, snooze }));
+    const nudge = () => serviceWorker.dispatchEvent(new MessageEvent("message", { data: { type: REMINDER_ACTION_MESSAGE } }));
+
+    await click("complete", "task-1", Date.now() - 2_000);
+    nudge();
+    await waitFor(() => expect(slowComplete).toHaveBeenCalledOnce());
+    await click("complete", "task-1", Date.now() - 1_000);
+    nudge();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    release();
+    await settled();
+
+    expect(slowComplete).toHaveBeenCalledOnce();
+    expect(toast).toHaveBeenCalledExactlyOnceWith("That task is already complete.", expect.anything());
+    expect(await db.tasks.get("task-1")).toMatchObject({ completed: true });
+  });
+});
+
+describe("a reminder click while another view is showing", () => {
+  const nudge = () => serviceWorker.dispatchEvent(new MessageEvent("message", { data: { type: REMINDER_ACTION_MESSAGE } }));
+
+  it("goes to the matrix, which acts on the click as it opens", async () => {
+    await getDb().tasks.put(createMockTask({ id: "task-1" }));
+    route.pathname = "/settings/";
+    renderHook(() => useReminderClickRoute());
+    await click("complete", "task-1");
+
+    nudge();
+
+    expect(route.push).toHaveBeenCalledExactlyOnceWith("/");
+    // Nothing off the matrix takes the action. It waits for the matrix.
+    expect(control.entries.size).toBe(1);
+    openMatrix();
+    await settled();
+    expect(await getDb().tasks.get("task-1")).toMatchObject({ completed: true });
+  });
+
+  // A dialog on another view may be a sign-in, an import, or a reset in progress.
+  it("leaves a view with a dialog in use where it is, and the action waits for the matrix", async () => {
+    await getDb().tasks.put(createMockTask({ id: "task-1" }));
+    route.pathname = "/settings/";
+    document.body.innerHTML = '<div role="dialog" aria-modal="true"></div>';
+    renderHook(() => useReminderClickRoute());
+    await click("complete", "task-1");
+
+    nudge();
+
+    expect(route.push).not.toHaveBeenCalled();
+    expect(control.entries.size).toBe(1);
+  });
+
+  it("stays put on the matrix, where the matrix acts", () => {
+    route.pathname = "/";
+    renderHook(() => useReminderClickRoute());
+
+    nudge();
+
+    expect(route.push).not.toHaveBeenCalled();
+  });
+
+  it("leaves the sign-in popup to finish", () => {
+    route.pathname = "/auth/callback/";
+    renderHook(() => useReminderClickRoute());
+
+    nudge();
+
+    expect(route.push).not.toHaveBeenCalled();
+  });
+
+  it("ignores other messages, and stops listening when the shell closes", () => {
+    route.pathname = "/dashboard/";
+    const shell = renderHook(() => useReminderClickRoute());
+
+    serviceWorker.dispatchEvent(new MessageEvent("message", { data: { type: "SKIP_WAITING" } }));
+    shell.unmount();
+    nudge();
+
+    expect(route.push).not.toHaveBeenCalled();
+  });
+
+  it("does nothing in a browser with no service worker", () => {
+    Reflect.deleteProperty(navigator, "serviceWorker");
+    route.pathname = "/settings/";
+
+    expect(() => renderHook(() => useReminderClickRoute()).unmount()).not.toThrow();
   });
 });

@@ -170,7 +170,8 @@
   // lib/notifications/reminder-actions.ts
   var REMINDER_ACTION_MESSAGE = "gsd:reminder-action";
   var PENDING_PATH = "/.gsd-reminder-action/";
-  var MATRIX_URL = "/";
+  var MATRIX_ROUTE = "/";
+  var AUTH_ROUTE = "/auth/";
   var MS_PER_MINUTE = 60000;
   var FRESH_FOR_MS = 5 * MS_PER_MINUTE;
   var REMINDER_BUTTONS = [
@@ -208,10 +209,10 @@
     const windows = (await worker.clients.matchAll({ type: "window", includeUncontrolled: true })).filter((candidate) => candidate.url.startsWith(scope));
     const action = readReminderClick(click.action, click.data, now);
     const left = action !== null && await leaveReminderAction(worker.caches, action);
-    const matrix = windows.find((candidate) => candidate.url.split(/[?#]/)[0] === scope);
-    const target = left ? matrix : windows[0];
+    const popup = `${scope}${AUTH_ROUTE.slice(1)}`;
+    const target = left ? windows.find((candidate) => !candidate.url.startsWith(popup)) : windows[0];
     if (!target) {
-      await worker.clients.openWindow(MATRIX_URL);
+      await worker.clients.openWindow(MATRIX_ROUTE);
       return;
     }
     await focusWindow(target);

@@ -15,6 +15,10 @@ A click on a web reminder now opens its task. Where the browser draws notificati
 - [x] Export e2e on the final code: Chromium 227 passed. Firefox 210 passed and 17 skipped.
 - [ ] Export e2e in WebKit on the final code. The one full run came before the two fixes above: 199 passed, 20 skipped, 8 failed. Four of the 8 fail on main too (`toast-undo-key`). The Mac's window server restarted at 23:32Z, and WebKit hasn't launched since.
 - [x] Docs: ADR 0025, `lib/notifications/README.md`, `components/matrix-simplified/README.md`, and `.claude/rules/sw-cache.md`.
+- [x] Found by a blind review, and confirmed in Chromium 160: the worker picked "the matrix window" by `client.url`, which is the URL a window was created with. A window opened on the matrix and moved to Settings got a message nothing heard, and the click did nothing. The worker now nudges the app window used last, and `useReminderClickRoute` in `AppShell` goes to the matrix from another view. A third e2e test failed first and passes now.
+- [x] Same review: the matrix's runs go one at a time, the docs say a click writes no task (the background check still marks reminders sent), and 14 mutations each fail a unit test, four of them survivors the review found.
+- [x] Gates after that fix: unit 5,421 tests, both typechecks, lint, shape, knip, build, and the bundle budget. The one reminder spec passes in headless Chromium, 3 of 3. The rest of the e2e suite hasn't run on this code.
+- [ ] The branch now changes 16 counted files, one over the PR-shape limit (`components/matrix-simplified/app-shell.tsx` joined). The PR needs the `large-pr` label, or the ADR moves to its own PR.
 
 ## Resuming From Here
 

@@ -114,3 +114,20 @@ test('Snooze 1 hour and a click on the reminder reach the open matrix', async ({
   await expect(page.getByTestId('task-detail-sheet')).toContainText('Call the plumber');
   expect(await readTasks(page)).toEqual([snoozed]);
 });
+
+// The app changes views without loading a page, and a worker sees only the URL
+// a window was created with. So the worker can't tell that this window, opened
+// on the matrix, now shows Settings. The click still has to reach the task.
+test('a click on a reminder reaches a window that moved to another view', async ({ page, context, clearIndexedDB }) => {
+  const matrix = await openMatrixWithWorker(page, context);
+  await matrix.createTask('Renew the passport');
+  const id = await cardFor(page, 'Renew the passport').getAttribute('data-task-id') as string;
+  await matrix.navSettings.click();
+  await expect(page).toHaveURL(/\/settings/);
+
+  await clickReminder(context, 'complete', id);
+
+  await expect(page).toHaveURL(new URL('/', page.url()).href);
+  await expect(page.getByText('Task completed')).toBeVisible();
+  expect(await readTasks(page)).toEqual([expect.objectContaining({ id, completed: true })]);
+});

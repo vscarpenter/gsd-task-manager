@@ -50,7 +50,10 @@ export type ReminderPlan =
   | { do: "tell"; message: string };
 
 const PENDING_PATH = "/.gsd-reminder-action/";
-const MATRIX_URL = "/";
+/** The matrix, as a path in the app and as a URL under the worker's scope. */
+export const MATRIX_ROUTE = "/";
+/** The sign-in popup loads its callback page here. It has a sign-in to finish, so a click leaves it alone. */
+export const AUTH_ROUTE = "/auth/";
 const MS_PER_MINUTE = 60_000;
 const SNOOZE_MINUTES = 60;
 /** A click is acted on only while it is fresh. A cold start takes seconds. */
@@ -113,7 +116,7 @@ async function focusWindow(target: ClickWindow): Promise<void> {
 /**
  * The service worker's whole answer to a notification click. It writes no task
  * and no sync row. It leaves what the click asked for in the control cache and
- * brings up a matrix window, where the app does the work (ADR 0025).
+ * brings up an app window, where the app does the work (ADR 0025).
  */
 export async function handleReminderClick(
   worker: ClickContext,
@@ -126,11 +129,14 @@ export async function handleReminderClick(
   const action = readReminderClick(click.action, click.data, now);
   const left = action !== null && await leaveReminderAction(worker.caches, action);
 
-  // matchAll lists the most recently focused window first.
-  const matrix = windows.find((candidate) => candidate.url.split(/[?#]/)[0] === scope);
-  const target = left ? matrix : windows[0];
+  // matchAll lists the most recently focused window first. A window's URL is the
+  // one it was created with, and the app changes views without loading a page,
+  // so the URL doesn't say what the window shows. Any app window takes the
+  // action: off the matrix, the app goes there itself (useReminderClickRoute).
+  const popup = `${scope}${AUTH_ROUTE.slice(1)}`;
+  const target = left ? windows.find((candidate) => !candidate.url.startsWith(popup)) : windows[0];
   if (!target) {
-    await worker.clients.openWindow(MATRIX_URL);
+    await worker.clients.openWindow(MATRIX_ROUTE);
     return;
   }
   await focusWindow(target);
