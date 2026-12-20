@@ -31,6 +31,7 @@ import { deriveMatrixView } from "./matrix-view";
 import { useSmartViews } from "./use-smart-views";
 import { useTaskHighlight } from "./use-task-highlight";
 import { useMatrixWindowEvents } from "./use-matrix-window-events";
+import { useReminderActions } from "@/lib/notifications/use-reminder-actions";
 import { TaskDetailSheet } from "./task-detail-sheet";
 import { TodayStrip, type TodayStripProps } from "@/components/today-strip/today-strip";
 import { TodayMenuProvider } from "@/components/today-strip/today-menu-context";
@@ -236,8 +237,7 @@ export function MatrixSimplified() {
 
   const handleEditOpen = (task: TaskRecord) => dispatchOverlay({ type: "openEdit", task });
   const handleEditClose = () => dispatchOverlay({ type: "closeEdit" });
-  const handleInspectOpen = (task: TaskRecord) =>
-    dispatchOverlay({ type: "openInspect", taskId: task.id });
+  const handleInspectOpen = (task: TaskRecord) => dispatchOverlay({ type: "openInspect", taskId: task.id });
   const handleInspectClose = () => dispatchOverlay({ type: "closeInspect" });
   const handleShareOpen = (task: TaskRecord) => dispatchOverlay({ type: "openShare", task });
   const handleShareOpenChange = (next: boolean) => {
@@ -284,6 +284,7 @@ export function MatrixSimplified() {
     applySmartViewById,
     focusQuadrant,
   });
+  useReminderActions({ open: handleInspectOpen, complete: (task) => handleToggle(task, true, handleSuccess), snooze: handleSnooze });
 
   const handleEditSubmit = async (draft: EditDraft, taskId?: string, changed?: Partial<EditDraft>) => {
     try {

@@ -3,6 +3,7 @@
 ## Overview
 
 This package shows task reminders and stores notification settings. It covers permission checks, the settings row in Dexie, reminder timing with quiet hours, notification display, and the PWA app badge.
+It also carries a reminder click from the service worker to the matrix, which does the work (ADR 0025).
 
 `index.ts` is the barrel for display, permission, settings, and badge functions.
 
@@ -30,7 +31,16 @@ This package shows task reminders and stores notification settings. It covers pe
 - `reminder-window.ts:isReminderDue(args): boolean`. True when a reminder should show now.
 - `reminder-window.ts:reminderFireAt(args): Date | null`. Returns when a reminder will fire, or `null` when it will not.
 - `reminder-window.ts:QuietHours`, `reminder-window.ts:ReminderWindow`. Interfaces for `{ start, end }` and `{ fire, expires }`.
-- `index.ts`. Re-exports from `display`, `permissions`, `settings`, and `badge`. It does not re-export `default-reminder`, `use-default-reminder`, or `reminder-window`.
+- `reminder-actions.ts:reminderButtons(maxActions: unknown): ReminderButton[]`. Returns the buttons a reminder carries: Complete, then Snooze 1 hour.
+- `reminder-actions.ts:readReminderClick(button, data, at): ReminderAction | null`. Reads what a notification click asks for. Returns `null` when the notification isn't a task reminder.
+- `reminder-actions.ts:handleReminderClick(worker: ClickContext, click, now?): Promise<void>`. The service worker's answer to `notificationclick`.
+- `reminder-actions.ts:takeReminderActions(storage: PendingActionStorage): Promise<ReminderAction[]>`. Takes every pending action out of the control cache, oldest first.
+- `reminder-actions.ts:planReminderAction(action, task, now): ReminderPlan`. Decides what one action does to the task as stored now.
+- `reminder-actions.ts:REMINDER_ACTION_MESSAGE`. The `type` of the worker's message to an open matrix window.
+- `reminder-actions.ts:ReminderAction`, `ReminderButton`, `ReminderPlan`, `ClickContext`, `PendingActionStorage`. `ReminderAction` is `{ taskId, kind, at }`, where `kind` is `"open"`, `"complete"`, or `"snooze"`.
+- `use-reminder-actions.ts:useReminderActions(handlers: ReminderActionHandlers): void`. Acts on pending reminder actions with the matrix's own `open`, `complete`, and `snooze` handlers.
+- `worker-entry.ts`. Puts `checkBackgroundNotifications` and `handleReminderClick` on the service worker's global scope for `public/sw.js`.
+- `index.ts`. Re-exports from `display`, `permissions`, `settings`, and `badge`. It does not re-export `default-reminder`, `use-default-reminder`, `reminder-window`, `reminder-actions`, or `use-reminder-actions`.
 
 ## Invariants
 
@@ -51,6 +61,19 @@ This package shows task reminders and stores notification settings. It covers pe
 - `reminder-window.ts:isReminderDue` holds a reminder during a future snooze. An ended snooze asks for the reminder again for an hour.
 - `reminder-window.ts:reminderFireAt` is pinned by the shared due-time corpus for all three clients.
 - `permissions.ts:isInQuietHours` returns false unless both edges are set.
+- `reminder-actions.ts:handleReminderClick` writes no task and no sync row, and it opens no IndexedDB database. Complete and Snooze run in the app.
+- `reminder-actions.ts:handleReminderClick` reads nothing from a URL. A link can't complete, snooze, or open a task.
+- `reminder-actions.ts:handleReminderClick` messages only a window whose address is the matrix. With none, it opens `/`. It never navigates an open window.
+- `reminder-actions.ts:handleReminderClick` leaves no record for a notification without a `taskId`. That click only shows the app.
+- `reminder-actions.ts:reminderButtons` returns as many buttons as `Notification.maxActions` reports, and none when the browser reports no count.
+- `display.ts:displayNotification` passes buttons only to `registration.showNotification`. The `new Notification(...)` fallback and the sweep reminder get none.
+- `reminder-actions.ts:takeReminderActions` claims a record by deleting it, so one window acts on it, once. It removes an unreadable record without acting.
+- `reminder-actions.ts:planReminderAction` never toggles. Complete on a completed task changes nothing, and so does Snooze on a task snoozed at least that long.
+- `reminder-actions.ts:planReminderAction` ends a snooze one hour after the click, however late the app acts. It never shortens a longer snooze.
+- `reminder-actions.ts:planReminderAction` creates nothing for a task that is missing or Saved, and it drops a click older than five minutes.
+- `use-reminder-actions.ts:useReminderActions` does nothing while a reset is pending. It shows a toast instead of opening the inspector over an open dialog.
+- `use-reminder-actions.ts:useReminderActions` tests `"serviceWorker" in navigator` before it reads the container. The production build removes a check on the value alone, and the matrix then fails to mount where the property is missing.
+- `use-reminder-actions.ts:useReminderActions` reads the control cache at mount only where a service worker exists and notification permission is granted. The worker's message always triggers a read.
 
 ## Side Effects
 
@@ -60,6 +83,9 @@ This package shows task reminders and stores notification settings. It covers pe
 - `permissions.ts:requestNotificationPermission` calls `Notification.requestPermission()` and writes `permissionAsked: true`.
 - `display.ts:displayNotification` calls `registration.showNotification` on the ready service worker. It falls back to `new Notification(...)`.
 - `display.ts:displayFallbackNotification` sets an `onclick` handler that focuses the window, and a `setTimeout` that closes the notification.
+- `reminder-actions.ts:handleReminderClick` puts one record in the `gsd-control-v1` cache under `/.gsd-reminder-action/`. It calls `clients.matchAll`, then `focus` and `postMessage` on a matrix window, or `clients.openWindow("/")`.
+- `reminder-actions.ts:takeReminderActions` reads and deletes those records.
+- `use-reminder-actions.ts:useReminderActions` adds and removes a `message` listener on `navigator.serviceWorker`. It reads the Dexie `tasks` table, calls its handlers, and shows toasts.
 - `display.ts:showTestNotification` creates a `Notification` and closes it with a `setTimeout`.
 - `badge.ts:setAppBadge` and `badge.ts:clearAppBadge` call `navigator.setAppBadge` and `navigator.clearAppBadge`.
 - `display.ts`, `permissions.ts`, `badge.ts`, and `settings.ts` log through `createLogger`.

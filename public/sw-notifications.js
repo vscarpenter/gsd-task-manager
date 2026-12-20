@@ -167,6 +167,58 @@
     });
   }
 
+  // lib/notifications/reminder-actions.ts
+  var REMINDER_ACTION_MESSAGE = "gsd:reminder-action";
+  var PENDING_PATH = "/.gsd-reminder-action/";
+  var MATRIX_URL = "/";
+  var MS_PER_MINUTE = 60000;
+  var FRESH_FOR_MS = 5 * MS_PER_MINUTE;
+  var REMINDER_BUTTONS = [
+    { action: "complete", title: "Complete" },
+    { action: "snooze", title: "Snooze 1 hour" }
+  ];
+  function reminderButtons(maxActions) {
+    const drawn = typeof maxActions === "number" && maxActions > 0 ? maxActions : 0;
+    return REMINDER_BUTTONS.slice(0, drawn);
+  }
+  function readReminderClick(button, data, at) {
+    const taskId = data?.taskId;
+    if (typeof taskId !== "string" || taskId === "")
+      return null;
+    const kind = button === "complete" || button === "snooze" ? button : "open";
+    return { taskId, kind, at };
+  }
+  async function leaveReminderAction(storage, action) {
+    try {
+      const cache = await storage.open(CONTROL_CACHE);
+      const key = `${PENDING_PATH}${action.at}-${action.kind}-${encodeURIComponent(action.taskId)}`;
+      await cache.put(key, new Response(JSON.stringify(action)));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  async function focusWindow(target) {
+    try {
+      await target.focus();
+    } catch {}
+  }
+  async function handleReminderClick(worker, click, now = Date.now()) {
+    const { scope } = worker.registration;
+    const windows = (await worker.clients.matchAll({ type: "window", includeUncontrolled: true })).filter((candidate) => candidate.url.startsWith(scope));
+    const action = readReminderClick(click.action, click.data, now);
+    const left = action !== null && await leaveReminderAction(worker.caches, action);
+    const matrix = windows.find((candidate) => candidate.url.split(/[?#]/)[0] === scope);
+    const target = left ? matrix : windows[0];
+    if (!target) {
+      await worker.clients.openWindow(MATRIX_URL);
+      return;
+    }
+    await focusWindow(target);
+    if (left)
+      target.postMessage({ type: REMINDER_ACTION_MESSAGE });
+  }
+
   // lib/notifications/background.ts
   function isDue(task, settings, now) {
     return !task.completed && !task.savedAt && task.notificationEnabled !== false && typeof task.dueDate === "string" && typeof task.title === "string" && isReminderDue({
@@ -192,7 +244,8 @@
         tag: `task-${task.id}`,
         silent: !settings.soundEnabled,
         renotify: true,
-        data: { taskId: task.id, dueDate: task.dueDate }
+        data: { taskId: task.id, dueDate: task.dueDate },
+        actions: reminderButtons(context.Notification.maxActions)
       });
       await markBackgroundReminder(db, task, now);
     } catch {}
@@ -231,4 +284,5 @@
   // lib/notifications/worker-entry.ts
   var worker = globalThis;
   worker.checkBackgroundNotifications = () => runBackgroundNotifications(worker);
+  worker.handleReminderClick = (click) => handleReminderClick(worker, click);
 })();

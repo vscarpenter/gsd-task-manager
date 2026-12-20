@@ -262,6 +262,7 @@ Task actions and shared hooks:
 - `index.tsx:handleEditSubmit`: calls `createTask` from `@/lib/tasks` without a `taskId`, or `saveEditedTask` with one. It shows "Task added" or "Task updated".
 - `index.tsx:handleDelete`: calls `deleteTask(task.id)` from `@/lib/tasks`, then `handleSuccess("Task deleted. It's in Trash.", undo)` from `useErrorHandlerWithUndo`. Undo calls `restoreTask(task)`.
 - `index.tsx:subscribeShowCompleted`: adds and removes a window listener for `SHOW_COMPLETED_EVENT` from `@/lib/preferences/show-completed`.
+- `index.tsx:MatrixSimplified`: calls `useReminderActions` from `@/lib/notifications/use-reminder-actions`. A reminder click opens the task inspector, or runs `handleToggle(task, true, handleSuccess)` or `handleSnooze` (ADR 0025).
 - `index.tsx:focusQuadrant`: calls `target.focus({ preventScroll: true })`, then `target.scrollIntoView({ block: "nearest", behavior: "auto" })`.
 - `index.tsx:handleDelete`: calls `scheduleCardFocus(nextId)` after a delete. The grid's `onToggleComplete` does the same after a completion.
 - `index.tsx:MatrixSimplified`: the grid's `onSave` calls `captureInputRef.current?.focus()` after `handleSaveForLater` resolves `true`. The `CaptureBar` `onSubmit` reveals the new card with `highlightTaskById(id, { focus: false })`.
