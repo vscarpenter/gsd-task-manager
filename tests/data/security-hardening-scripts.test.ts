@@ -384,12 +384,12 @@ describe('security hardening scripts and workflows', () => {
     expect(rootPackage.overrides.undici).toBe('8.14.1');
     expect(rootPackage.overrides['caniuse-lite']).toBe('1.0.30001834');
     expect(rootPackage.overrides.browserslist).toBe('4.29.6');
-    expect(rootPackage.overrides.vite).toBe('8.4.4');
+    expect(rootPackage.overrides.vite).toBe('8.4.5');
     expect(rootPackage.overrides['@babel/core']).toBe('7.29.20');
     expect(rootPackage.overrides.minimatch).toBe('11.0.13');
     expect(rootPackage.overrides['source-map-js']).toBe('1.3.0');
-    expect(rootPackage.devDependencies.vite).toBe('8.4.4');
-    expect(rootPackage.devDependencies.rimraf).toBe('6.1.5');
+    expect(rootPackage.devDependencies.vite).toBe('8.4.5');
+    expect(rootPackage.devDependencies.rimraf).toBe('6.1.6');
     expect(rootPackage.devDependencies.vitest).toBe('5.1.2');
     expect(mcpPackage.devDependencies.vitest).toBe('4.1.12');
     expect(mcpPackage.devDependencies['@vitest/ui']).toBe('4.1.12');

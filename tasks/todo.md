@@ -1,3 +1,23 @@
+# Dependency update and v15.4.1 (2026-12-23)
+
+Branch `chore/disable-next-agent-upgrade`, off main at `7aeedbc`. Standard tier: pins, one config flag, and the version in two files.
+
+- [x] `next.config.ts` sets `experimental.agentUpgrade` to `false`. A `next dev` run afterward left the upgrade block out of `AGENTS.md`.
+- [x] `AGENTS.md` takes the `##` heading that `next dev` writes, so the dev server stops dirtying the file.
+- [x] Every direct pin moves to its latest release except typescript 6.0.3. bun skips packages named in overrides, so vite, typescript-eslint, and @radix-ui/react-dialog moved by hand.
+- [x] Bundle baseline refreshed. The update adds 1.3 to 3.4 KB gzip per route.
+- [x] `package.json` and `README.md` say 15.4.1.
+- [x] Gates: unit 5,461 tests, both typechecks, lint, shape, knip, license check, build, bundle budget, and `bun audit`.
+
+## Resuming From Here
+
+- **Done:** one commit on the branch, pushed and open as one PR.
+- **Next:** the owner's review and merge. `pr-shape` fails on this PR, because it carries the version bump under a `chore(deps)` title. The owner chose one PR.
+- **Blocked:** nothing.
+- **Assumptions:** the MCP workspace stays as it is, since the security test pins its versions. No `whats-new.json` entry, because nothing a user sees changed.
+- **Not run:** the Playwright e2e suites.
+- **Watch:** local Bun 1.5.0 wrote the lockfile and CI pins 1.4.4. The lockfile version field is unchanged.
+
 # Release prep: v15.4.0 (2026-12-20)
 
 Branch `chore/release-15.4.0`, off main at `7f20215e`. Standard tier: the version in two files, and three new entries in `lib/whats-new/whats-new.json`.

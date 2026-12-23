@@ -1,14 +1,14 @@
 {
   "allowanceBytes": 5120,
   "routes": {
-    "/": 555415,
-    "/about": 475731,
-    "/archive": 481954,
-    "/auth/callback": 408992,
-    "/dashboard": 610764,
-    "/saved": 472272,
-    "/settings": 498494,
-    "/sweep": 477171,
-    "/sync-history": 484388
+    "/": 559747,
+    "/about": 479749,
+    "/archive": 486097,
+    "/auth/callback": 411010,
+    "/dashboard": 615752,
+    "/saved": 479295,
+    "/settings": 502499,
+    "/sweep": 484563,
+    "/sync-history": 488276
   }
 }

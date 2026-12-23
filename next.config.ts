@@ -21,6 +21,9 @@ const nextConfig: NextConfig = {
   },
   typedRoutes: true,
   reactCompiler: true,
+  // Left on, `next dev` writes a block into AGENTS.md telling agents to act on
+  // the CLI's upgrade reminders. Upgrades here are deliberate and get their own PR.
+  experimental: { agentUpgrade: false },
   env: {
     NEXT_PUBLIC_BUILD_NUMBER: buildNumber,
     NEXT_PUBLIC_BUILD_DATE: buildDate,
