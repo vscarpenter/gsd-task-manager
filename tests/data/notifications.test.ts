@@ -13,6 +13,7 @@ import {
 } from "@/lib/notifications";
 import type { TaskRecord, NotificationSettings } from "@/lib/types";
 import { getDb } from "@/lib/db";
+import { endResetLock, startResetLock } from "@/lib/reset-lock";
 
 // Mock the database
 vi.mock("@/lib/db", () => ({
@@ -511,6 +512,21 @@ describe("Notifications module", () => {
 				useServiceWorker(vi.fn().mockResolvedValue(undefined));
 
 				await expect(showTaskNotification(createTask(), 15)).resolves.toBe(true);
+			});
+
+			it("returns false and shows nothing while Reset Everything holds the app locked", async () => {
+				const showNotification = vi.fn().mockResolvedValue(undefined);
+				useServiceWorker(showNotification);
+				startResetLock(true);
+
+				try {
+					await expect(showTaskNotification(createTask(), 15)).resolves.toBe(false);
+				} finally {
+					endResetLock(true);
+				}
+
+				expect(showNotification).not.toHaveBeenCalled();
+				expect(mockNotificationConstructor).not.toHaveBeenCalled();
 			});
 
 			it("returns false without permission", async () => {
