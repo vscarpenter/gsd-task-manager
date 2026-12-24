@@ -26,7 +26,7 @@ WORKDIR /app
 # Copy dependency manifests first for layer caching
 COPY package.json bun.lock ./
 COPY packages/mcp-server/package.json packages/mcp-server/
-# preinstall checks the Bun pin before the lockfile is read.
+# preinstall rejects a Bun that misses the pin and restores bun.lock.
 COPY scripts/check-bun-version.cjs scripts/check-bun-version.cjs
 
 RUN --mount=type=secret,id=npmrc,target=/app/.npmrc,required=false \

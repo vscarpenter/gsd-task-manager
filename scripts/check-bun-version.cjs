@@ -1,7 +1,7 @@
 "use strict";
 
 const { execFileSync } = require("node:child_process");
-const { readFileSync } = require("node:fs");
+const { existsSync, readFileSync, unlinkSync } = require("node:fs");
 const { resolve } = require("node:path");
 
 const EXACT_BUN_PIN = /^bun@(\d+\.\d+\.\d+)$/;
@@ -39,6 +39,32 @@ function checkBunVersion({ pinned, running }) {
   ];
 }
 
+/**
+ * Bun writes bun.lock before preinstall runs. Put the lockfile back when the
+ * pin check fails so a rejected install cannot leave a rewritten lockfile.
+ *
+ * @param {string} root
+ */
+function restoreLockfile(root) {
+  const lockfile = resolve(root, "bun.lock");
+  let tracked = "";
+  try {
+    tracked = execFileSync("git", ["-C", root, "ls-files", "--", "bun.lock"], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+  } catch {
+    return;
+  }
+  if (tracked === "bun.lock") {
+    execFileSync("git", ["-C", root, "restore", "--", "bun.lock"], {
+      stdio: ["ignore", "ignore", "ignore"],
+    });
+    return;
+  }
+  if (existsSync(lockfile)) unlinkSync(lockfile);
+}
+
 function runningBunVersion() {
   if (process.versions.bun) return process.versions.bun;
   try {
@@ -56,7 +82,10 @@ function main() {
   const running = runningBunVersion();
   const problems = checkBunVersion({ pinned, running });
   for (const problem of problems) console.error(problem);
-  if (problems.length > 0) process.exit(1);
+  if (problems.length > 0) {
+    restoreLockfile(root);
+    process.exit(1);
+  }
 }
 
 if (require.main === module) {
@@ -68,4 +97,10 @@ if (require.main === module) {
   }
 }
 
-module.exports = { checkBunVersion, main, pinnedBunVersion, runningBunVersion };
+module.exports = {
+  checkBunVersion,
+  main,
+  pinnedBunVersion,
+  restoreLockfile,
+  runningBunVersion,
+};

@@ -1,5 +1,13 @@
 import { spawnSync } from "node:child_process";
-import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
@@ -7,6 +15,7 @@ import {
   checkBunVersion,
   main,
   pinnedBunVersion,
+  restoreLockfile,
   runningBunVersion,
 } from "../../scripts/check-bun-version.cjs";
 
@@ -47,7 +56,7 @@ describe("repository Bun pin", () => {
     expect(bunVersionFile).toBe(pinned);
   });
 
-  it("runs the pin check before bun install writes the lockfile", () => {
+  it("runs the pin check from bun install's preinstall hook", () => {
     const pkg = JSON.parse(readFileSync(join(repoRoot, "package.json"), "utf8")) as {
       scripts?: { preinstall?: string };
     };
@@ -146,5 +155,120 @@ describe("check-bun-version CLI", () => {
     });
 
     expect(result.status).toBe(0);
+  });
+});
+
+function writeMismatchedFixture(options: { withLockfile: boolean }) {
+  const dir = mkdtempSync(join(tmpdir(), "gsd-bun-lock-"));
+  mkdirSync(join(dir, "scripts"));
+  copyFileSync(join(repoRoot, "scripts/check-bun-version.cjs"), join(dir, "scripts/check-bun-version.cjs"));
+  writeFileSync(
+    join(dir, "package.json"),
+    JSON.stringify(
+      {
+        name: "bun-pin-fixture",
+        private: true,
+        packageManager: "bun@9.9.9",
+        dependencies: { clsx: "2.1.1" },
+      },
+      null,
+      2
+    )
+  );
+
+  if (options.withLockfile) {
+    const seed = spawnSync("bun", ["install"], { cwd: dir, encoding: "utf8" });
+    if (seed.status !== 0) {
+      throw new Error(`fixture seed install failed: ${seed.stderr}`);
+    }
+  }
+
+  writeFileSync(
+    join(dir, "package.json"),
+    JSON.stringify(
+      {
+        name: "bun-pin-fixture",
+        private: true,
+        packageManager: "bun@9.9.9",
+        scripts: { preinstall: "bun scripts/check-bun-version.cjs" },
+        dependencies: { clsx: options.withLockfile ? "2.1.0" : "2.1.1" },
+      },
+      null,
+      2
+    )
+  );
+
+  spawnSync("git", ["init"], { cwd: dir, encoding: "utf8" });
+  const tracked = ["package.json", "scripts/check-bun-version.cjs"];
+  if (options.withLockfile) tracked.push("bun.lock");
+  spawnSync("git", ["add", ...tracked], {
+    cwd: dir,
+    encoding: "utf8",
+  });
+  spawnSync("git", ["-c", "user.email=gardener@example.com", "-c", "user.name=Gardener", "commit", "-m", "seed"], {
+    cwd: dir,
+    encoding: "utf8",
+  });
+
+  return dir;
+}
+
+describe("rejected bun install lockfile", () => {
+  it("leaves an existing bun.lock unchanged when the running Bun misses the pin", () => {
+    const dir = writeMismatchedFixture({ withLockfile: true });
+    const before = readFileSync(join(dir, "bun.lock"));
+
+    const result = spawnSync("bun", ["install"], { cwd: dir, encoding: "utf8" });
+
+    expect(result.status).not.toBe(0);
+    expect(result.stderr + result.stdout).toContain("9.9.9");
+    expect(readFileSync(join(dir, "bun.lock")).equals(before)).toBe(true);
+  });
+
+  it("does not leave a new bun.lock behind when the running Bun misses the pin", () => {
+    const dir = writeMismatchedFixture({ withLockfile: false });
+
+    const result = spawnSync("bun", ["install"], { cwd: dir, encoding: "utf8" });
+
+    expect(result.status).not.toBe(0);
+    expect(existsSync(join(dir, "bun.lock"))).toBe(false);
+  });
+});
+
+describe("restoreLockfile", () => {
+  it("leaves bun.lock alone when git is unavailable", () => {
+    const dir = mkdtempSync(join(tmpdir(), "gsd-bun-nogit-"));
+    writeFileSync(join(dir, "bun.lock"), "kept\n");
+
+    restoreLockfile(dir);
+
+    expect(readFileSync(join(dir, "bun.lock"), "utf8")).toBe("kept\n");
+  });
+
+  it("puts a tracked bun.lock back to the committed bytes", () => {
+    const dir = mkdtempSync(join(tmpdir(), "gsd-bun-restore-"));
+    writeFileSync(join(dir, "bun.lock"), "committed\n");
+    spawnSync("git", ["init"], { cwd: dir, encoding: "utf8" });
+    spawnSync("git", ["add", "bun.lock"], { cwd: dir, encoding: "utf8" });
+    spawnSync(
+      "git",
+      ["-c", "user.email=gardener@example.com", "-c", "user.name=Gardener", "commit", "-m", "seed"],
+      { cwd: dir, encoding: "utf8" }
+    );
+    writeFileSync(join(dir, "bun.lock"), "rewritten\n");
+
+    restoreLockfile(dir);
+
+    expect(readFileSync(join(dir, "bun.lock"), "utf8")).toBe("committed\n");
+  });
+
+  it("deletes an untracked bun.lock written by a rejected install", () => {
+    const dir = mkdtempSync(join(tmpdir(), "gsd-bun-untracked-"));
+    spawnSync("git", ["init"], { cwd: dir, encoding: "utf8" });
+    writeFileSync(join(dir, "bun.lock"), "new\n");
+
+    restoreLockfile(dir);
+
+    expect(existsSync(join(dir, "bun.lock"))).toBe(false);
   });
 });
