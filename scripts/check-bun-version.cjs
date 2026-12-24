@@ -1,0 +1,71 @@
+"use strict";
+
+const { execFileSync } = require("node:child_process");
+const { readFileSync } = require("node:fs");
+const { resolve } = require("node:path");
+
+const EXACT_BUN_PIN = /^bun@(\d+\.\d+\.\d+)$/;
+
+/**
+ * Read the exact Bun version this repo pins in package.json.
+ *
+ * @param {string} packageJsonText
+ * @returns {string}
+ */
+function pinnedBunVersion(packageJsonText) {
+  const pkg = JSON.parse(packageJsonText);
+  const match = EXACT_BUN_PIN.exec(pkg.packageManager ?? "");
+  if (!match) {
+    throw new Error(
+      'package.json packageManager must be an exact pin like "bun@1.4.4". ' +
+        "Set that field to the Bun version CI installs, then retry."
+    );
+  }
+  return match[1];
+}
+
+/**
+ * Compare the running Bun with the repo pin.
+ *
+ * @param {{ pinned: string, running: string }} versions
+ * @returns {string[]} one message when they differ; empty when they match
+ */
+function checkBunVersion({ pinned, running }) {
+  if (running === pinned) return [];
+  return [
+    `This repo pins Bun ${pinned} (package.json packageManager), and CI installs that version. ` +
+      `You are running Bun ${running}. A different Bun can rewrite bun.lock. ` +
+      `Install the pinned version, then retry: curl -fsSL https://bun.sh/install | bash -s "bun-v${pinned}"`,
+  ];
+}
+
+function runningBunVersion() {
+  if (process.versions.bun) return process.versions.bun;
+  try {
+    return execFileSync("bun", ["--version"], { encoding: "utf8" }).trim();
+  } catch {
+    throw new Error(
+      "Bun is not on PATH. Install the version in package.json packageManager, then retry."
+    );
+  }
+}
+
+function main() {
+  const root = resolve(__dirname, "..");
+  const pinned = pinnedBunVersion(readFileSync(resolve(root, "package.json"), "utf8"));
+  const running = runningBunVersion();
+  const problems = checkBunVersion({ pinned, running });
+  for (const problem of problems) console.error(problem);
+  if (problems.length > 0) process.exit(1);
+}
+
+if (require.main === module) {
+  try {
+    main();
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : error);
+    process.exit(1);
+  }
+}
+
+module.exports = { checkBunVersion, main, pinnedBunVersion, runningBunVersion };

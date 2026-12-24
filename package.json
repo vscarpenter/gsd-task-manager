@@ -8,6 +8,7 @@
 		"node": "^22.22.2 || ^24.15.0 || >=26.0.0"
 	},
 	"scripts": {
+		"preinstall": "bun scripts/check-bun-version.cjs",
 		"dev": "next dev",
 		"dev:e2e": "rimraf .next && next dev --webpack",
 		"clean": "rimraf .next out",
