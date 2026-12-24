@@ -5,7 +5,7 @@ description: Pick and run the right end-to-end check for a change to the GSD web
 
 # verify
 
-This skill chooses the check. The skill it routes to holds the steps. Load that skill and follow it instead of working from this table alone.
+This skill chooses the check. The skill it routes to holds the steps. Load that skill and follow it.
 
 ## 1. See what changed
 
@@ -16,20 +16,9 @@ git diff --stat HEAD
 
 ## 2. Route it
 
-Run every row that matches. A change to sync code that also changes a component needs both.
+Read the `description` in every `.claude/skills/verify-*/SKILL.md`. Those descriptions are the only routing table. Run every specialized skill whose description matches the change. A change to sync code that also changes a component needs both.
 
-| The change touches | Use |
-|---|---|
-| `.tsx` or `.jsx` in `components/` or `app/`, on the dev server | `verify-frontend-change` |
-| Capture, tasks, search, Review, import, export, the CSP, or the service worker | `verify-gsd` |
-| Which account a sync write lands in: sign-in, sign-out, `sync_config`, the queue | `verify-sync-session` |
-| Push, pull, cursors, or last-write-wins between devices | `verify-sync-convergence` |
-| Failed pushes, retry counts, or exhausted queue rows | `verify-retry-budget` |
-| Any writer to `tasks`, `archivedTasks`, or `deletedTasks` | `verify-task-tombstones` |
-| Reminders, snooze, or due times | `verify-reminders` |
-| `packages/mcp-server/**` | `bun run --cwd packages/mcp-server typecheck:tests`, the package's tests, and `.claude/rules/mcp-server.md`. The browser skills don't cover this surface. |
-
-Each specialized skill lists its exact files in its description. When this table and a description disagree, follow the description and fix the table.
+`packages/mcp-server/**` is not covered by those browser skills. For that surface run `bun run --cwd packages/mcp-server typecheck:tests`, the package's tests, and follow `.claude/rules/mcp-server.md`.
 
 If only docs or tests changed, say so and stop. If nothing matches, use `verify-gsd` with an ad hoc journey, and tell the user the route is missing.
 
