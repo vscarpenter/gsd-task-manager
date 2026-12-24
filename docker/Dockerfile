@@ -12,7 +12,7 @@
 #
 # Bun gets its own stage because COPY --from=<image> pulls that image for the
 # target platform, which would put an arm64 Bun in the amd64 builder.
-FROM --platform=$BUILDPLATFORM oven/bun:1@sha256:3aa040e5445efa09d75bb428a64ba50db13e2b3ac9b6b0c7f145615f62b2ee18 AS bun
+FROM --platform=$BUILDPLATFORM oven/bun:1@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8 AS bun
 
 # Real Node runs `next build` here. The oven/bun image links `node` to Bun,
 # and Bun 1.3.14 crashed while exiting after a successful build (exit 132).
