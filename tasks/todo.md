@@ -1,3 +1,27 @@
+# Bun pin moves to 1.5.0 (2026-12-24)
+
+Branch `chore/bump-bun-1.5.0`, off main at `58aa619`. Standard tier: one version in 11 files, no app code.
+
+- [x] Red first. `security-hardening-scripts.test.ts` failed on `bun@1.4.4`, and the checker's "exits 0 on this checkout's Bun" case failed under local Bun 1.5.0.
+- [x] `packageManager`, `.bun-version`, the README, and the 10 `bun-version` pins in five setup files say 1.5.0.
+- [x] `docker/Dockerfile` takes the `oven/bun:1.5.0` digest (`sha256:01967713`). The old digest was the 1.4.5 image, which Dependabot wrote in #812.
+- [x] The two CLI mismatch cases in `check-bun-version.test.ts` fake Bun 0.0.1 and read the pin from `package.json`. They used to fake 1.5.0, which now is the pin.
+- [x] `bun install --frozen-lockfile` on Bun 1.5.0 changes nothing. Bun 1.5.0 wrote this lockfile in #833.
+- [x] Gates on bun 1.5.0: unit 5,486 passed in 397 files. Both typechecks, the MCP test typecheck, lint, shape, knip, and both audits pass.
+- [x] The builder stage builds under Podman on amd64 with the new digest. Its `bun install` passes the pin check, and the static export compiles.
+- [x] `verify-gsd` on the export built with Bun 1.5.0: doctor passes, and the `capture` journey passes 12 of 12. Evidence is in `.claude/verify-gsd-runs/run-20261224-080207-230988/`.
+
+## Resuming From Here
+
+- **Done:** one commit on the branch. Not pushed.
+- **Next:** push and open the PR. CI has to prove that `setup-bun` installs 1.5.0 on the runners.
+- **Blocked:** nothing.
+- **Found on the way:** `Publish Docker Image` has failed on `main` since #835. The pin check rejects the image's Bun 1.4.5 against the 1.4.4 pin. This change fixes it, because the pin and the image agree again.
+- **Watch:** Dependabot refreshes the `oven/bun:1` digest on its own. The next Bun release will break the image build the same way until the pin moves with it.
+- **Route missing:** no `verify-*` skill covers a toolchain pin, so `verify` fell back to `verify-gsd`.
+- **Found on the way, not fixed:** `gsd-verify` needs `lsof`, and this Linux machine has none. Doctor fails its port check without it. This run used a temporary stand-in built on `ss`.
+- **Not run:** the Playwright e2e suites, the bundle budget, the runtime stage of the image, and the arm64 build.
+
 # Dependency update and v15.4.1 (2026-12-23)
 
 Branch `chore/disable-next-agent-upgrade`, off main at `7aeedbc`. Standard tier: pins, one config flag, and the version in two files.

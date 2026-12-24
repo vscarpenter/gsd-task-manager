@@ -20,6 +20,8 @@ import {
 } from "../../scripts/check-bun-version.cjs";
 
 const repoRoot = join(__dirname, "../..");
+// A version the repo will never pin, so the mismatch cases survive a pin bump.
+const UNPINNED_BUN = "0.0.1";
 
 describe("pinnedBunVersion", () => {
   it("reads the exact Bun pin from packageManager", () => {
@@ -108,10 +110,10 @@ describe("check-bun-version CLI", () => {
     expect(() => main()).not.toThrow();
   });
 
-  it("main exits 1 when PATH bun is 1.5.0", () => {
+  it("main exits 1 when PATH bun misses the pin", () => {
     const fakeBin = mkdtempSync(join(tmpdir(), "gsd-bun-main-"));
     const fakeBun = join(fakeBin, "bun");
-    writeFileSync(fakeBun, "#!/bin/sh\necho 1.5.0\n");
+    writeFileSync(fakeBun, `#!/bin/sh\necho ${UNPINNED_BUN}\n`);
     chmodSync(fakeBun, 0o755);
 
     const originalPath = process.env.PATH;
@@ -122,7 +124,7 @@ describe("check-bun-version CLI", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
       expect(() => main()).toThrow("exit:1");
-      expect(error.mock.calls.flat().join("\n")).toContain("1.5.0");
+      expect(error.mock.calls.flat().join("\n")).toContain(UNPINNED_BUN);
     } finally {
       process.env.PATH = originalPath;
       exit.mockRestore();
@@ -130,10 +132,11 @@ describe("check-bun-version CLI", () => {
     }
   });
 
-  it("exits 1 and names the pinned install command when PATH bun is 1.5.0", () => {
+  it("exits 1 and names the pinned install command when PATH bun misses the pin", () => {
+    const pinned = pinnedBunVersion(readFileSync(join(repoRoot, "package.json"), "utf8"));
     const fakeBin = mkdtempSync(join(tmpdir(), "gsd-bun-"));
     const fakeBun = join(fakeBin, "bun");
-    writeFileSync(fakeBun, "#!/bin/sh\necho 1.5.0\n");
+    writeFileSync(fakeBun, `#!/bin/sh\necho ${UNPINNED_BUN}\n`);
     chmodSync(fakeBun, 0o755);
 
     const result = spawnSync("node", ["scripts/check-bun-version.cjs"], {
@@ -143,9 +146,9 @@ describe("check-bun-version CLI", () => {
     });
 
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain("1.5.0");
-    expect(result.stderr).toContain("1.4.4");
-    expect(result.stderr).toContain("bun-v1.4.4");
+    expect(result.stderr).toContain(`You are running Bun ${UNPINNED_BUN}`);
+    expect(result.stderr).toContain(`This repo pins Bun ${pinned}`);
+    expect(result.stderr).toContain(`bun-v${pinned}`);
   });
 
   it("exits 0 on the Bun this checkout is using when it matches the pin", () => {
