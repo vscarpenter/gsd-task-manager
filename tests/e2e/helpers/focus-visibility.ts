@@ -44,8 +44,15 @@ export async function startAtMainContent(page: Page): Promise<void> {
   });
 }
 
+// Most card controls open a tooltip on focus, and WebKit on Linux then repaints
+// the card and quadrant shadows. That frame took about 220ms, against 27ms with
+// shadows off. A shadow never moves a box, so the walk measures the same
+// positions without them.
+const NO_SHADOWS_CSS = "*, *::before, *::after { box-shadow: none !important; }";
+
 /** Tabs forward, then back, and lists every stop that landed fully out of sight. */
 export async function findHiddenFocusStops(page: Page, presses: number): Promise<string[]> {
+  const noShadows = await page.addStyleTag({ content: NO_SHADOWS_CSS });
   const hidden: string[] = [];
   for (const key of ["Tab", "Shift+Tab"]) {
     for (let press = 0; press < presses; press += 1) {
@@ -54,5 +61,6 @@ export async function findHiddenFocusStops(page: Page, presses: number): Promise
       if (stop) hidden.push(`${key}: ${stop}`);
     }
   }
+  await noShadows.evaluate((style) => style.remove());
   return hidden;
 }

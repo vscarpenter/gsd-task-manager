@@ -1,3 +1,25 @@
+# WebKit focus walk timeout (2026-12-24)
+
+Branch `fix/webkit-focus-not-obscured-timeout`, off main at `7e94a84`. Standard tier: one e2e helper, no app code.
+
+- [x] Cause. "focus stays visible inside a small pinned stage" timed out on WebKit in 3 of the last 14 CI runs, on all three attempts each time. Nothing hung. The traces show 104 to 109 of 120 presses done at 60 seconds, with each focus check taking about 410ms.
+- [x] Those three runs landed on slower runners. Every focus walk in the file ran about 1.6 times longer there, and this test needed about 67 seconds against its 60.
+- [x] Why a check is slow. Most card controls open a tooltip on focus, and WebKit on Linux then repaints the card and quadrant shadows. That one frame took about 220ms on a 12-core machine, against 27ms with shadows off. Chromium and Firefox take about 14ms either way.
+- [x] Red first. In the Playwright 1.66.1 container on 1.5 CPUs, the unchanged test timed out at 60 seconds.
+- [x] `findHiddenFocusStops` turns `box-shadow` off for the walk and puts it back afterward. The check reads positions only, and a shadow never moves a box.
+- [x] Green. The same 1.5-CPU run passes in 56.2 seconds, most of it setup. On 4 CPUs the test went from 50.7 to 27.2 seconds, and the whole file from 3.8 to 2.1 minutes.
+- [x] `focus-not-obscured` and `text-scaling` pass on WebKit, Chromium, and Firefox in the container, against the export.
+- [x] Gates: unit 5,486 passed in 397 files. Both typechecks, lint, shape, and knip pass.
+
+## Resuming From Here
+
+- **Done:** one commit on the branch. Not pushed.
+- **Next:** push and open the PR. Only CI shows the WebKit times on GitHub's runners.
+- **Blocked:** nothing.
+- **Left alone:** the 60 and 180 second budgets, and the comment above them that quotes the old timings.
+- **Found on the way, not fixed:** setup is now the larger half of this test. Nine captures through the capture bar took 5 to 9 seconds in WebKit.
+- **Not run:** the full e2e suites. `verify` stops here, because only test code changed.
+
 # Bun pin moves to 1.5.0 (2026-12-24)
 
 Branch `chore/bump-bun-1.5.0`, off main at `58aa619`. Standard tier: one version in 11 files, no app code.
