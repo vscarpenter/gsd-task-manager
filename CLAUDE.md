@@ -30,6 +30,10 @@ Strategic design intent lives in `PRODUCT.md` (root). Read it before UI/UX work 
 - **Principles:** tool disappears into the task · privacy is the foundation · the matrix is the argument · earned familiarity over novelty · delight in moments, restraint on pages.
 - **Visual system:** Inkwell 1.4.0 "GSD Editorial" — warm paper surfaces, graphite ink, Newsreader serif display over system sans, and restrained tide (#2C6680) for global interaction, with four matrix-only quadrant families. Runtime primitives live in `app/css/inkwell-tokens.css`; quadrant washes/headers live in `app/globals.css`; the durable contract is `DESIGN.md` plus `.ui-craft/brief.md` and `.ui-craft/tokens.md`. Tide is interaction ink, never gradient decoration. WCAG AA is the baseline, and quadrant titles must use `--q*-ink` rather than raw pigment.
 
+## Security Context
+
+Before changing sync, sign-in, import, web capture, the service worker, or the MCP server, read `docs/security-trust-boundaries.md`. It lists each boundary, the controls that must stay, and the tests that cover them. `.oss-scanner/threat_model.md` covers where untrusted input enters and which components matter most. Weigh a risk against those two files instead of assuming the worst case. Review rules live in `REVIEW.md`.
+
 ## Core Commands
 
 ### Development
@@ -93,6 +97,9 @@ Architecture details for these subsystems live in path-scoped rules:
 - IndexedDB is cleared between tests automatically; root URL redirects to the about page on first load
 - Use `data-testid` attributes on components for stable selectors
 - Page Object Model for maintainable test fixtures
+
+### Verifying a change
+Run the **`verify`** skill before committing a behavior change. It routes to the right `verify-*` skill for the files you touched.
 
 ### Verifying UI changes in the running app
 After editing any `.tsx`/`.jsx` under `components/` or `app/` — matrix, dashboard, capture bar, settings, task cards — confirm it works in the **running app**, not just by reading the diff, before pushing or opening a PR. Use the **`verify-frontend-change`** skill (invoke explicitly with `/verify-frontend-change`): it drives the live app, seeds IndexedDB for data-dependent surfaces, and busts the PWA service-worker cache. Two repo-specific traps make a naive screenshot lie — the service worker serves **stale JS chunks** (you "verify" old code) and data surfaces **render empty on a fresh load** (you "verify" nothing) — so reach for the skill rather than eyeballing a screenshot.

@@ -136,7 +136,7 @@ Skeptical staff-engineer review of changed files. Checks file/function size limi
 
 ## Skills (reusable multi-step workflows)
 
-`.gitignore` re-includes 10 shared skill directories under `.claude/skills/`. This section describes one of them, `pb-collection`, and one local skill, `ui-ux-pro-max`. Each of the other shared skills documents itself in its own `SKILL.md`, including `verify-frontend-change`, which `CLAUDE.md` requires for UI changes.
+`.gitignore` re-includes the shared skill directories under `.claude/skills/`. Start with `verify`, which picks the right `verify-*` skill for a change. This section describes one of them, `pb-collection`, and one local skill, `ui-ux-pro-max`. Each of the other shared skills documents itself in its own `SKILL.md`, including `verify-frontend-change`, which `CLAUDE.md` requires for UI changes.
 
 ### `pb-collection` (user-only)
 End-to-end workflow for adding/modifying a field on the PocketBase `tasks` collection. Walks through 10 ordered steps: Zod schema → task-mapper → PocketBase script → Dexie version bump → CRUD → sync engine → MCP server → tests → verification gate → commit. Codifies all the recurring step-order mistakes.

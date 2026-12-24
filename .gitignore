@@ -57,6 +57,7 @@ sync.md
 .claude/skills/*
 !.claude/skills/pb-collection/
 !.claude/skills/branch-preflight/
+!.claude/skills/verify/
 !.claude/skills/verify-frontend-change/
 !.claude/skills/verify-gsd/
 .claude/skills/verify-gsd/journeys/adhoc/
