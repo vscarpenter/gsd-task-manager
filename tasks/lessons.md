@@ -719,3 +719,9 @@ Adding a wire column is not enough. A client that pulled a record before the col
 - **Specs on `channel: 'chromium'` can fail on the dev server.** Full Chromium asks for `/favicon.ico`, `next dev` answers 404, and the runtime-error guard fails the test. The export runs didn't hit it, and CI runs the export.
 - **`MatrixPage.openEditDrawer` fails at 320 px.** Its `.first()` picks the hover-only button, which the phone layout hides. Use `getByRole("button", { name: "Edit task" })` on the card.
 - **A module that the shared layout and one page both import lands in the shared chunk.** `display.ts` needs only `reminderButtons` from `reminder-actions.ts`. Every route still paid about 440 bytes gzip, and that includes the plan and record code only the matrix hook calls.
+
+## 2026-12-24: WebKit focus walk timeout
+
+- **Time the frames before you raise a timeout.** #762 gave this walk 60 seconds when it took 29. A month later it took 38, and slower runners needed 67. One slow frame per press was the whole cost: WebKit on Linux repaints box shadows when a tooltip opens, about 220ms against 27ms with shadows off.
+- **A failed report holds the numbers.** The retry's `trace.zip` lists every call with its duration, and `index.html` embeds each test's time. Three failed runs showed the same 1.6 times slowdown on every walk, which pointed at the runner and away from the change under test.
+- **Playwright's WebKit runs on Arch through Podman.** `mcr.microsoft.com/playwright:v<version>-noble` with the checkout mounted read-only runs `playwright.export.config.ts` against a built `out/`. `--cpus 1.5` reproduced the CI timeout.
