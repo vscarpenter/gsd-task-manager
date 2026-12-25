@@ -141,13 +141,30 @@ jobs:
       - name: Run authenticated PocketBase system test
         run: bun run test:system:pocketbase
 
-  e2e:
+  # One runner per shard: no job runs a browser's whole suite, so the slowest
+  # browser no longer sets how long CI takes. The e2e job below turns the shards
+  # back into the three checks the ruleset requires.
+  e2e-shard:
+    name: e2e shard (${{ matrix.browser }} ${{ matrix.shard }}/${{ matrix.of }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, firefox, webkit]
+        # Shard counts follow each browser's suite time, so the three browsers
+        # finish together. WebKit is listed first because its shards run longest.
+        # A browser's entries must cover 1..of: a missing shard's tests never run.
+        include:
+          - { browser: webkit, shard: 1, of: 5 }
+          - { browser: webkit, shard: 2, of: 5 }
+          - { browser: webkit, shard: 3, of: 5 }
+          - { browser: webkit, shard: 4, of: 5 }
+          - { browser: webkit, shard: 5, of: 5 }
+          - { browser: firefox, shard: 1, of: 3 }
+          - { browser: firefox, shard: 2, of: 3 }
+          - { browser: firefox, shard: 3, of: 3 }
+          - { browser: chromium, shard: 1, of: 2 }
+          - { browser: chromium, shard: 2, of: 2 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -166,23 +183,50 @@ jobs:
           browser: ${{ matrix.browser }}
       - name: Build production export
         run: bun run build:e2e
+      # These two check the whole export, so one shard per browser runs them.
       - name: Verify production PWA lifecycle in ${{ matrix.browser }}
+        if: matrix.shard == 1
         run: bun run test:pwa -- ${{ matrix.browser }}
       - name: Boot production export under strict CSP
-        if: matrix.browser == 'chromium'
+        if: matrix.browser == 'chromium' && matrix.shard == 1
         run: bun run test:csp
       - name: Run end-to-end tests against the production export in ${{ matrix.browser }}
-        run: bun run test:e2e:export -- --project=${{ matrix.browser }}
+        run: bun run test:e2e:export -- --project=${{ matrix.browser }} --shard=${{ matrix.shard }}/${{ matrix.of }}
         env:
           CI: true
       - name: Upload Playwright report
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
-          name: playwright-report-${{ matrix.browser }}
+          name: playwright-report-${{ matrix.browser }}-${{ matrix.shard }}
           path: playwright-report/
           if-no-files-found: ignore
           retention-days: 14
+
+  # The main-protection ruleset requires "e2e (chromium)", "e2e (firefox)" and
+  # "e2e (webkit)". This job keeps those names, so the shard counts above can
+  # change without a ruleset change. All three report the same thing: whether
+  # every shard passed. The failing shard's own job names the browser.
+  e2e:
+    needs: e2e-shard
+    # A job skipped because a shard failed would count as a passed required check.
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - name: Require every e2e shard to pass
+        env:
+          SHARDS_RESULT: ${{ needs.e2e-shard.result }}
+        run: |
+          if [ "$SHARDS_RESULT" != "success" ]; then
+            echo "::error::The e2e shards finished with '$SHARDS_RESULT'. The failing 'e2e shard' job has the test output."
+            exit 1
+          fi
+          echo "Every e2e shard passed."
 
   build:
     runs-on: ubuntu-24.04
