@@ -12,8 +12,9 @@ import { findHiddenFocusStops, startAtMainContent } from "./helpers/focus-visibi
  * check needs no timing; the margins work the same with smooth scrolling.
  */
 const PRESSES = 60;
-// A walk is 120 presses, each waiting three frames. One route took WebKit on
-// CI 20 to 31 seconds, so the default 30 is too tight even for one.
+// A walk is 120 presses, each waiting three frames. Shadows stay off for the
+// walk, and setup is a single IndexedDB seed, so one route fits in 60 seconds
+// and the multi-route cases fit in 180.
 const ONE_ROUTE_TIMEOUT_MS = 60_000;
 const MULTI_ROUTE_TIMEOUT_MS = 180_000;
 const SCROLLED_Y = 600;

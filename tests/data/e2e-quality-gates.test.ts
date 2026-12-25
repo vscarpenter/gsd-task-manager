@@ -110,6 +110,17 @@ describe("Playwright quality gates", () => {
     expect(offenders).toEqual([]);
   });
 
+  // The walk dropped box shadows and seeds in one transaction, so the old
+  // "20 to 31 seconds, default 30 is too tight" comment no longer describes
+  // the 60-second budget.
+  it("keeps the focus-walk timeout comment from quoting the pre-shadow timings", () => {
+    const spec = readFileSync("tests/e2e/focus-not-obscured.spec.ts", "utf8");
+
+    expect(spec).not.toContain("20 to 31 seconds");
+    expect(spec).toContain("ONE_ROUTE_TIMEOUT_MS = 60_000");
+    expect(spec).toContain("MULTI_ROUTE_TIMEOUT_MS = 180_000");
+  });
+
   it("runs every supported browser as a blocking CI matrix", () => {
     const workflow = readFileSync(".github/workflows/ci.yml", "utf8");
     const installer = readFileSync(".github/actions/install-playwright/action.yml", "utf8");
