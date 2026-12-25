@@ -37,7 +37,7 @@ The code broke both rules on that date. Every path below was replayed against th
 bash docs/formal/sync-session/check.sh
 ```
 
-It runs eight configs through `scripts/tlc.sh`, which pins TLC 1.7.4 by hash and finds Java 21. The first run downloads the jar. The whole check takes about 30 seconds. It prints one line per config, which ends with what that config stands for, and exits 0 only when every line says `ok`:
+It runs eight configs through `scripts/tlc.sh`, which pins TLC 1.7.4 by hash and finds Java 21. The first run downloads the jar. The whole check runs two configs at a time and takes about 20 seconds. It prints one line per config, which ends with what that config stands for, and exits 0 only when every line says `ok`:
 
 ```
 ok       SyncSession.cfg          expected pass                               got pass                                 549924 states   9s  (the code today)

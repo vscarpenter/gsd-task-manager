@@ -7,6 +7,7 @@
 #   to run only those.
 #
 # Prints one line per config and exits 0 only when every result matches.
+# Two configs run at a time, and the lines print in the listed order at the end.
 # TLC's full output for each config, including any counterexample, stays in
 # the folder printed at the end.
 set -euo pipefail
@@ -44,13 +45,20 @@ wanted() {
 }
 
 out_dir="$(mktemp -d "${TMPDIR:-/tmp}/sync-convergence.XXXXXX")"
-failures=0
-ran=0
 
+selected=()
 while read -r name want; do
-  wanted "$name" || continue
-  ran=$((ran + 1))
-  out="$out_dir/$name.out"
+  if wanted "$name"; then selected+=("$name $want"); fi
+done < <(expected)
+if [ "${#selected[@]}" -eq 0 ]; then
+  echo "check.sh: no config matched: $*" >&2
+  exit 2
+fi
+
+# Checks one "name want" entry and writes its result line to $out_dir/NAME.line.
+check_config() {
+  local name="${1%% *}" want="${1#* }"
+  local out="$out_dir/$name.out" status states got verdict shown_want shown_got
   set +e
   bash "$repo/scripts/tlc.sh" "$spec" "$here/$name.cfg" >"$out" 2>&1
   status=$?
@@ -63,22 +71,29 @@ while read -r name want; do
     *) got="error(exit $status)" ;;
   esac
 
-  if [ "$got" = "$want" ]; then
-    verdict="ok  "
-  else
-    verdict="FAIL"
-    failures=$((failures + 1))
-  fi
+  if [ "$got" = "$want" ]; then verdict="ok  "; else verdict="FAIL"; fi
   if [ "$want" = "holds" ]; then shown_want="holds"; else shown_want="breaks $want"; fi
   if [ "$got" = "holds" ] || [ "${got#error}" != "$got" ]; then shown_got="$got"; else shown_got="breaks $got"; fi
   printf '%s %-26s expected %-28s got %-28s %s states\n' \
-    "$verdict" "$name" "$shown_want" "$shown_got" "${states:-?}"
-done < <(expected)
+    "$verdict" "$name" "$shown_want" "$shown_got" "${states:-?}" >"$out_dir/$name.line"
+}
 
-if [ "$ran" -eq 0 ]; then
-  echo "check.sh: no config matched: $*" >&2
-  exit 2
-fi
+# Two configs at a time. check-models.sh runs the other models beside this
+# one, and a checker on a large config holds about 1.4 GB.
+export -f check_config
+export here repo spec out_dir
+printf '%s\0' "${selected[@]}" | xargs -0 -n 1 -P 2 "$BASH" -c 'check_config "$1"' _ || true
+
+failures=0
+ran="${#selected[@]}"
+for entry in "${selected[@]}"; do
+  name="${entry%% *}"
+  line="$(cat "$out_dir/$name.line" 2>/dev/null || true)"
+  [ -n "$line" ] || line="FAIL $name did not report a result"
+  printf '%s\n' "$line"
+  [ "${line%% *}" = "ok" ] || failures=$((failures + 1))
+done
+
 echo "TLC output: $out_dir"
 if [ "$failures" -gt 0 ]; then
   echo "check.sh: $failures of $ran configs did not match" >&2

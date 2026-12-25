@@ -130,6 +130,85 @@ exit 1
   });
 });
 
+// The three models with long-running configs check two configs at a time.
+// A fake tlc.sh stands in for TLC: it records when each config starts and
+// ends, and says every config holds.
+describe.each([
+  ["docs/formal/sync-convergence", /^([A-Z][A-Za-z]+) [A-Za-z]+$/gm],
+  ["docs/formal/sync-session", /^ {2}"([A-Za-z-]+)\.cfg\|/gm],
+  ["docs/formal/task-tombstones", /^ {2}"([A-Za-z-]+):/gm],
+])("%s/check.sh", (model, listedConfig) => {
+  const runner = readFileSync(join(REPO, `${model}/check.sh`), "utf8");
+  const listed = [...runner.matchAll(listedConfig)].map((match) => match[1]);
+
+  beforeEach(() => useScript(`${model}/check.sh`));
+
+  function runWithFakeTlc(): { status: number | null; lines: string[]; events: string[] } {
+    write("scripts/tlc.sh", `#!/usr/bin/env bash
+name="$(basename "$2" .cfg)"
+echo "start $name" >> "$GSD_TEST_EVENTS"
+sleep 0.1
+echo "end $name" >> "$GSD_TEST_EVENTS"
+echo "Model checking completed. No error has been found."
+echo "5 states generated, 3 distinct states found, 0 states left on queue."
+`);
+    const run = spawnSync("bash", [join(root, `${model}/check.sh`)], {
+      encoding: "utf8",
+      env: { ...process.env, TMPDIR: root, GSD_TEST_EVENTS: join(root, "events") },
+    });
+    return {
+      status: run.status,
+      lines: run.stdout.split("\n").filter((line) => / expected /.test(line)),
+      events: readFileSync(join(root, "events"), "utf8").trim().split("\n"),
+    };
+  }
+
+  it("should_check_two_configs_at_a_time", () => {
+    const { events } = runWithFakeTlc();
+    let running = 0;
+    let most = 0;
+    for (const event of events) {
+      running += event.startsWith("start ") ? 1 : -1;
+      most = Math.max(most, running);
+    }
+
+    expect(events.filter((event) => event.startsWith("end "))).toHaveLength(listed.length);
+    expect(most).toBe(2);
+  });
+
+  it("should_report_every_config_in_the_listed_order_and_fail_on_a_mismatch", () => {
+    const { status, lines } = runWithFakeTlc();
+    const reported = lines.map((line) => line.trim().split(/\s+/)[1].replace(/\.cfg$/, ""));
+
+    expect(listed.length).toBeGreaterThan(1);
+    expect(reported).toEqual(listed);
+    // The fake says every config holds, so each config that should break a rule mismatches.
+    expect(status).toBe(1);
+    expect(lines.some((line) => /^(FAIL|MISMATCH)\b/.test(line))).toBe(true);
+    expect(lines.some((line) => /^ok\b/.test(line))).toBe(true);
+  });
+});
+
+// A checker that dies writes no result. The runner has to count that as a
+// failure, or a crashed config would pass unnoticed.
+describe("docs/formal/task-tombstones/check.sh", () => {
+  it("should_fail_a_config_whose_checker_died_before_reporting", () => {
+    useScript("docs/formal/task-tombstones/check.sh");
+    write("scripts/tlc.sh", `#!/usr/bin/env bash
+if [ "$(basename "$2" .cfg)" = "Broken-undoKeepsArchive" ]; then kill -9 "$PPID"; fi
+echo "Model checking completed. No error has been found."
+`);
+
+    const run = spawnSync("bash", [join(root, "docs/formal/task-tombstones/check.sh")], {
+      encoding: "utf8",
+      env: { ...process.env, TMPDIR: root },
+    });
+
+    expect(run.status).toBe(1);
+    expect(run.stdout).toContain("FAIL Broken-undoKeepsArchive did not report a result");
+  });
+});
+
 describe("CI", () => {
   it("runs the models inside a required check", () => {
     const ci = readFileSync(join(REPO, ".github/workflows/ci.yml"), "utf8");
