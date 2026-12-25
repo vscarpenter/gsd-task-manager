@@ -1,3 +1,4 @@
+import { MatrixPage } from "./pages/matrix-page";
 import { test, expect } from "./fixtures/test-fixtures";
 import { waitForAppLoad, createTaskViaCaptureBar } from "./helpers/test-helpers";
 
@@ -122,17 +123,15 @@ test.describe("Recurring Task Auto-Creation", () => {
 
     // Verify task appears
     const taskCard = page.locator("[data-testid='task-card']").filter({ hasText: "Daily Standup" });
-    await expect(taskCard.first()).toBeVisible();
+    await expect(taskCard).toBeVisible();
+    const firstId = await taskCard.getAttribute("data-task-id");
+    if (!firstId) throw new Error("Missing task id");
 
-    // Complete the task
-    await taskCard.first().locator("[data-testid='complete-task']").click();
+    await new MatrixPage(page).completeTask("Daily Standup");
 
-    // The completed task may be hidden by default, but a NEW uncompleted instance
-    // should appear. Verify at least 1 visible task with this title exists (the new one).
-    const visibleCards = page.locator("[data-testid='task-card']").filter({ hasText: "Daily Standup" });
-    await expect(visibleCards.first()).toBeVisible({ timeout: 5000 });
-    const count = await visibleCards.count();
-    expect(count).toBeGreaterThanOrEqual(1);
+    await expect(taskCard).toBeVisible();
+    await expect(taskCard).toHaveAttribute("data-task-id", /.+/);
+    await expect(taskCard).not.toHaveAttribute("data-task-id", firstId);
   });
 
   test("completing a weekly recurring task creates a new instance", async ({ page }) => {

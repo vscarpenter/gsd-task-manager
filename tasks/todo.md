@@ -1,3 +1,11 @@
+# Batch the focus fixtures
+
+- [x] Measure the nine captures called out in the WebKit focus walk notes below.
+- [x] Reuse the browser verification seeder for both focus suites. Check the card count on reload and keep the keyboard walks unchanged.
+- [x] Compare the same 1024 by 700 setup on the production export, three runs per case. Median setup fell from 15.43 to 3.00 seconds on WebKit and 4.57 to 1.58 seconds on Chromium. The nine titles appeared in the same order.
+- [x] Both typechecks, lint on the changed files and the nine e2e quality gate tests passed.
+- [x] Keep UI capture for the scroll restoration group. The first CI run showed an extra scroll in both phone cases on Chromium after seeding. The remaining keyboard walks avoid 202 captures per full run.
+
 # WebKit focus walk timeout (2026-12-24)
 
 Branch `fix/webkit-focus-not-obscured-timeout`, off main at `7e94a84`. Standard tier: one e2e helper, no app code.
@@ -731,6 +739,12 @@ Owner decisions (2026-11-03): a pull that changes the due date resets the remind
 - **Next:** owner pushes and opens the PR.
 - **Follow-up, other repos:** iOS (`ReminderMath.swift:51`) and Android (`ReminderPlanner.kt:52-54`) still fire a snooze that ends before the reminder time, then mark it sent, so they carry bug 2. Their corpus copies are still v1. Each needs the v2 corpus and the matching change in its own session. Bug 1 wasn't checked on either.
 - **Not fixed, out of scope:** a pull that changes only `notifyBefore` keeps the sent flag, because PocketBase stores an unset offset as 0 and a reset would re-fire on unrelated edits. A snooze or completion that lands between the checker's read and its show still shows that reminder. Two open tabs can each show the same reminder.
+
+# Recurring completion in verify-gsd
+
+- [x] Reproduce the daily task timeout through MatrixPage. In Chromium the original assertion waited its full five seconds for a title the next occurrence keeps.
+- [x] Wait for the original card by id and verify a different id appears. Route the recurring journey through the same helper.
+- [x] Check one-time completion as well. The Chromium trace showed 289 ms for the recurring disappearance check and 67 ms for the one-time check.
 
 # verify-gsd skill (2026-11-02)
 

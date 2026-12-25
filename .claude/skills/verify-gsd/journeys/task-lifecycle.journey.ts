@@ -39,8 +39,7 @@ test("task-recurring-complete", async ({ page, matrix, proof }) => {
   const card = page.getByTestId("task-card").filter({ hasText: "Water the plants" });
   const firstId = await card.getAttribute("data-task-id");
 
-  // MatrixPage.completeTask waits for the title to vanish, and the next instance keeps it.
-  await card.getByTestId("complete-task").click();
+  await matrix.completeTask("Water the plants");
 
   await expect(card).toHaveCount(1);
   await expect(card).not.toHaveAttribute("data-task-id", firstId as string);

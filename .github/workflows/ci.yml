@@ -58,9 +58,75 @@ jobs:
       - name: Check for unused files and dependencies
         run: bun run knip
 
-  test:
+  # Vitest spends most of its time building a jsdom and importing modules for
+  # each test file, so the suite splits evenly across runners. Each shard saves
+  # a blob report, and the test job below merges them.
+  unit-shard:
+    name: unit shard (${{ matrix.shard }}/${{ strategy.job-total }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # Count up from 1 with no gaps: the list's length is the shard total.
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.5.0
+      # `bun run` executes Vitest on Node; pin the floor line instead of the image default.
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version: '22'
+      - name: Prefer IPv4 for npm registry
+        run: echo 'precedence ::ffff:0:0/96 100' | sudo tee -a /etc/gai.conf
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      # The coverage thresholds describe the whole suite. A shard covers only its
+      # own files, so the test job enforces them on the merged report instead.
+      - name: Test
+        run: >-
+          bun run test -- --coverage --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+          --reporter=default --reporter=github-actions --reporter=blob
+          --coverage.reporter=text-summary
+          --coverage.thresholds.statements=0 --coverage.thresholds.branches=0
+          --coverage.thresholds.functions=0 --coverage.thresholds.lines=0
+        env:
+          CI: true
+      - name: Upload shard report
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: unit-blob-${{ matrix.shard }}
+          path: .vitest/blob/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  # In their own job so the models run beside the unit tests, not after them.
+  models:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Model-check the TLA+ specs
+        run: bash scripts/check-models.sh
+
+  # The main-protection ruleset requires "test". This job keeps that name and
+  # stands for the unit shards, the coverage thresholds on their merged report,
+  # and the models, so a failing test or a broken model still blocks a merge.
+  test:
+    needs: [unit-shard, models]
+    # A job skipped because a dependency failed would count as a passed required check.
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -85,14 +151,26 @@ jobs:
           name: dependency-sbom
           path: ${{ runner.temp }}/gsd-taskmanager.cdx.json
           retention-days: 30
-      - name: Test
-        run: bun run test -- --coverage
+      # Checked before the merge: a merge with a shard's report missing still passes.
+      - name: Require every unit shard and the models to pass
+        env:
+          UNIT_RESULT: ${{ needs.unit-shard.result }}
+          MODELS_RESULT: ${{ needs.models.result }}
+        run: |
+          if [ "$UNIT_RESULT" != "success" ] || [ "$MODELS_RESULT" != "success" ]; then
+            echo "::error::The unit shards finished with '$UNIT_RESULT' and the models with '$MODELS_RESULT'. The failing job has the output."
+            exit 1
+          fi
+      - name: Download shard reports
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          pattern: unit-blob-*
+          path: .vitest/blob
+          merge-multiple: true
+      - name: Merge shard reports and enforce coverage thresholds
+        run: bun run test -- --coverage --merge-reports
         env:
           CI: true
-      # In this job on purpose: "test" is a required check, so a broken model blocks a merge.
-      - name: Model-check the TLA+ specs
-        if: ${{ !cancelled() }}
-        run: bash scripts/check-models.sh
 
   mcp-coverage:
     runs-on: ubuntu-24.04

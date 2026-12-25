@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Model-checks the task tombstone model: every config in this folder, each
 # against the result it should give. Prints one line per config and exits 0
-# only when every result matches.
+# only when every result matches. Two configs run at a time, and the lines
+# print in the listed order at the end.
 #
 # Usage: bash docs/formal/task-tombstones/check.sh
 #
@@ -31,11 +32,10 @@ expectations=(
   "Broken-pushSendsStaleDelete:NoLoss"
 )
 
-failures=0
-for entry in "${expectations[@]}"; do
-  config="${entry%%:*}"
-  expected="${entry#*:}"
-  log="$out/$config.out"
+# Checks one "config:expected" entry and writes its result line to $out/CONFIG.line.
+check_config() {
+  local config="${1%%:*}" expected="${1#*:}"
+  local log="$out/$config.out" start status seconds got states verdict
   start=$(date +%s)
   set +e
   bash "$root/scripts/tlc.sh" "$here/TaskTombstones.tla" "$here/$config.cfg" > "$log" 2>&1
@@ -50,14 +50,24 @@ for entry in "${expectations[@]}"; do
   esac
   states="$(sed -nE 's/.* ([0-9]+) distinct states found.*/\1/p' "$log" | tail -1)"
 
-  if [ "$got" = "$expected" ]; then
-    verdict="ok  "
-  else
-    verdict="FAIL"
-    failures=$((failures + 1))
-  fi
+  if [ "$got" = "$expected" ]; then verdict="ok  "; else verdict="FAIL"; fi
   printf '%s %-33s expected %-18s got %-18s %8s states %4ss\n' \
-    "$verdict" "$config" "$expected" "$got" "${states:-?}" "$seconds"
+    "$verdict" "$config" "$expected" "$got" "${states:-?}" "$seconds" > "$out/$config.line"
+}
+
+# Two configs at a time. check-models.sh runs the other models beside this
+# one, and a checker on a large config can hold more than a gigabyte.
+export -f check_config
+export here root out
+printf '%s\0' "${expectations[@]}" | xargs -0 -n 1 -P 2 "$BASH" -c 'check_config "$1"' _ || true
+
+failures=0
+for entry in "${expectations[@]}"; do
+  config="${entry%%:*}"
+  line="$(cat "$out/$config.line" 2>/dev/null || true)"
+  [ -n "$line" ] || line="FAIL $config did not report a result"
+  printf '%s\n' "$line"
+  [ "${line%% *}" = "ok" ] || failures=$((failures + 1))
 done
 
 echo "TLC output: $out"
