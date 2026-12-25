@@ -61,6 +61,8 @@ export async function findHiddenFocusStops(page: Page, presses: number): Promise
       if (stop) hidden.push(`${key}: ${stop}`);
     }
   }
-  await noShadows.evaluate((style) => style.remove());
+  await noShadows.evaluate((style) => {
+    style.parentNode?.removeChild(style);
+  });
   return hidden;
 }
