@@ -1,3 +1,11 @@
+# Batch the focus fixtures
+
+- [x] Measure the nine captures called out in the WebKit focus walk notes below.
+- [x] Reuse the browser verification seeder for both focus suites. Check the card count on reload and keep the keyboard walks unchanged.
+- [x] Compare the same 1024 by 700 setup on the production export, three runs per case. Median setup fell from 15.43 to 3.00 seconds on WebKit and 4.57 to 1.58 seconds on Chromium. The nine titles appeared in the same order.
+- [x] Both typechecks, lint on the changed files and the nine e2e quality gate tests passed.
+- [x] Keep UI capture for the scroll restoration group. The first CI run showed an extra scroll in both phone cases on Chromium after seeding. The remaining keyboard walks avoid 202 captures per full run.
+
 # WebKit focus walk timeout (2026-12-24)
 
 Branch `fix/webkit-focus-not-obscured-timeout`, off main at `7e94a84`. Standard tier: one e2e helper, no app code.
