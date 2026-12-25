@@ -215,7 +215,10 @@ describe.each([
   const runner = readFileSync(join(REPO, `${model}/check.sh`), "utf8");
   const listed = [...runner.matchAll(listedConfig)].map((match) => match[1]);
 
-  beforeEach(() => useScript(`${model}/check.sh`));
+  beforeEach(() => {
+    useScript(`${model}/check.sh`);
+    useScript("docs/formal/run-configs.sh");
+  });
 
   function runWithFakeTlc(): { status: number | null; lines: string[]; events: string[] } {
     write("scripts/tlc.sh", `#!/usr/bin/env bash
@@ -265,21 +268,46 @@ echo "5 states generated, 3 distinct states found, 0 states left on queue."
 
 // A checker that dies writes no result. The runner has to count that as a
 // failure, or a crashed config would pass unnoticed.
-describe("docs/formal/task-tombstones/check.sh", () => {
+describe.each([
+  ["docs/formal/sync-convergence", "FastClockHoldOff", "FAIL FastClockHoldOff did not report a result"],
+  ["docs/formal/sync-session", "BrokenPullFence", "MISMATCH BrokenPullFence did not report a result"],
+  ["docs/formal/task-tombstones", "Broken-undoKeepsArchive", "FAIL Broken-undoKeepsArchive did not report a result"],
+])("%s/check.sh crash fallback", (model, crashed, line) => {
   it("should_fail_a_config_whose_checker_died_before_reporting", () => {
-    useScript("docs/formal/task-tombstones/check.sh");
+    useScript(`${model}/check.sh`);
+    useScript("docs/formal/run-configs.sh");
     write("scripts/tlc.sh", `#!/usr/bin/env bash
-if [ "$(basename "$2" .cfg)" = "Broken-undoKeepsArchive" ]; then kill -9 "$PPID"; fi
+if [ "$(basename "$2" .cfg)" = "${crashed}" ]; then kill -9 "$PPID"; fi
 echo "Model checking completed. No error has been found."
 `);
 
-    const run = spawnSync("bash", [join(root, "docs/formal/task-tombstones/check.sh")], {
+    const run = spawnSync("bash", [join(root, `${model}/check.sh`)], {
       encoding: "utf8",
       env: { ...process.env, TMPDIR: root },
     });
 
     expect(run.status).toBe(1);
-    expect(run.stdout).toContain("FAIL Broken-undoKeepsArchive did not report a result");
+    expect(run.stdout).toContain(line);
+  });
+});
+
+describe("docs/formal parallel runner", () => {
+  it("keeps the xargs loop and crash fallback in one shared script", () => {
+    const shared = readFileSync(join(REPO, "docs/formal/run-configs.sh"), "utf8");
+    const models = [
+      "docs/formal/sync-convergence/check.sh",
+      "docs/formal/sync-session/check.sh",
+      "docs/formal/task-tombstones/check.sh",
+    ];
+
+    expect(shared).toContain("xargs -0 -n 1 -P 2");
+    expect(shared).toContain("did not report a result");
+    for (const path of models) {
+      const runner = readFileSync(join(REPO, path), "utf8");
+      expect(runner, path).toContain("run-configs.sh");
+      expect(runner, path).not.toContain("xargs -0 -n 1 -P 2");
+      expect(runner, path).not.toContain("did not report a result");
+    }
   });
 });
 

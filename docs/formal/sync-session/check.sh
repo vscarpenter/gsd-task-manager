@@ -14,6 +14,8 @@ set -uo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 repo="$(cd "$here/../../.." && pwd)"
 spec="$here/SyncSession.tla"
+# shellcheck source=../run-configs.sh
+. "$here/../run-configs.sh"
 
 # config | expected outcome | why
 expectations=(
@@ -68,23 +70,18 @@ check_config() {
     "$status" "$config" "$expected" "$got" "${states:-?}" "$elapsed" "$why" >"$out_dir/${config%.cfg}.line"
 }
 
-# Two configs at a time. check-models.sh runs the other models beside this
-# one, and a checker on a large config can hold more than a gigabyte.
-export -f check_config outcome_of states_of
+export -f outcome_of states_of
 export here repo spec out_dir
-printf '%s\0' "${expectations[@]}" | xargs -0 -n 1 -P 2 "$BASH" -c 'check_config "$1"' _ || true
+run_configs_parallel "${expectations[@]}"
 
-failures=0
+keys=()
 for row in "${expectations[@]}"; do
   config="${row%%|*}"
-  line="$(cat "$out_dir/${config%.cfg}.line" 2>/dev/null || true)"
-  [ -n "$line" ] || line="MISMATCH $config did not report a result"
-  printf '%s\n' "$line"
-  if [ "${line%% *}" != "ok" ]; then
-    failures=$((failures + 1))
-    keep_output=1
-  fi
+  keys+=("${config%.cfg}")
 done
+print_config_results "$out_dir" MISMATCH "${keys[@]}"
+failures="$PRINT_CONFIG_FAILURES"
+if [ "$failures" -gt 0 ]; then keep_output=1; fi
 
 if [ "$failures" -gt 0 ]; then
   echo "check.sh: $failures config(s) did not match. TLC output is in $out_dir"
