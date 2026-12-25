@@ -80,8 +80,15 @@ export class MatrixPage {
 
   async completeTask(title: string): Promise<void> {
     const taskCard = this.page.locator("[data-testid='task-card']").filter({ hasText: title });
-    await taskCard.locator("[data-testid='complete-task']").click();
-    await expect(taskCard).toBeHidden();
+    // A recurring task's next instance keeps the title but has a new id.
+    const id = await taskCard.evaluate((card) => {
+      const value = card.getAttribute("data-task-id");
+      if (!value) throw new Error("Missing task id");
+      return CSS.escape(value);
+    });
+    const original = this.page.locator(`[data-testid="task-card"][data-task-id="${id}"]`);
+    await original.getByTestId("complete-task").click();
+    await expect(original).toBeHidden();
   }
 
   async deleteTask(title: string): Promise<void> {
