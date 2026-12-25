@@ -131,10 +131,16 @@ exit 1
 });
 
 describe("CI", () => {
+  // The models run in their own job, beside the unit tests. "test" is the
+  // required check, so it has to wait for them and fail when they fail.
   it("runs the models inside a required check", () => {
     const ci = readFileSync(join(REPO, ".github/workflows/ci.yml"), "utf8");
+    const modelsJob = ci.slice(ci.indexOf("\n  models:\n"), ci.indexOf("\n  test:\n"));
     const requiredTestJob = ci.slice(ci.indexOf("\n  test:\n"), ci.indexOf("\n  mcp-coverage:\n"));
 
-    expect(requiredTestJob).toContain("bash scripts/check-models.sh");
+    expect(modelsJob).toContain("run: bash scripts/check-models.sh");
+    expect(requiredTestJob).toMatch(/^ {4}needs: \[unit-shard, models\]$/m);
+    expect(requiredTestJob).toContain("MODELS_RESULT: ${{ needs.models.result }}");
+    expect(requiredTestJob).toContain('[ "$MODELS_RESULT" != "success" ]');
   });
 });
