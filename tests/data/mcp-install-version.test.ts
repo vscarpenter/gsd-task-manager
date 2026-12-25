@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
  * server card on 1.3.2, and 1.4.0, 1.2.7, and 1.2.6 did the same.
  */
 const PINNED_FILES = [
+  "README.md",
   "components/about/mcp-section.tsx",
   "public/index.md",
   "packages/mcp-server/README.md",

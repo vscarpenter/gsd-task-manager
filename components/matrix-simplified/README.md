@@ -97,7 +97,7 @@ Help drawer:
 
 - `HelpDrawer` (`help-drawer.tsx`): renders a `Dialog` titled "How to use GSD" with `HelpGuideSections`. `HelpDrawerProps` is `{ open: boolean; onClose: () => void }`.
 - `HelpGuideSections` (`help-drawer-sections.tsx`): `{ onClose }`. It renders 14 guide sections in a fixed order.
-- `Section`, `Para`, `HelpLink`, `QuadrantLine`, `SyntaxRow`, `ShortcutRow` (`help-drawer-parts.tsx`): presentational parts of the guide.
+- `Section`, `Para`, `HelpLink`, `ExternalHelpLink`, `QuadrantLine`, `SyntaxRow`, `ShortcutRow` (`help-drawer-parts.tsx`): presentational parts of the guide. `ExternalHelpLink` opens `https://github.com/vscarpenter/gsd-task-manager` in a new tab.
 - `bodyStyle`, `codeStyle` (`help-drawer-parts.tsx`): `React.CSSProperties` constants for guide paragraphs and inline code chips.
 
 Shared hooks and helpers:

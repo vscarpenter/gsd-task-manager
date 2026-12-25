@@ -169,6 +169,20 @@ describe("AppShell command palette wiring", () => {
     expect(link).toHaveClass("touch-target");
   });
 
+  it("links the GitHub repository from the footer", () => {
+    render(
+      <AppShell title="Test">
+        <div>content</div>
+      </AppShell>
+    );
+
+    const link = screen.getByRole("link", { name: "GitHub" });
+    expect(link).toHaveAttribute("href", "https://github.com/vscarpenter/gsd-task-manager");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(link).toHaveClass("touch-target");
+  });
+
   it("opens the command palette when Ctrl+K is pressed", async () => {
     render(
       <AppShell title="Test">

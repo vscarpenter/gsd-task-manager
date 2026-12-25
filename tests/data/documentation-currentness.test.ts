@@ -5,10 +5,19 @@ describe("documentation currentness", () => {
   it("keeps the README release and shipped-shell claims current", () => {
     const packageJson = JSON.parse(readFileSync("package.json", "utf8"));
     const readme = readFileSync("README.md", "utf8");
+    const repository = readFileSync("docs/repository.md", "utf8");
 
     expect(readme).toContain(`Current version:** ${packageJson.version}`);
-    expect(readme).toContain("Release documentation checklist");
+    expect(repository).toContain("Release documentation checklist");
+    expect(readme).not.toContain("Release documentation checklist");
+    expect(readme).not.toContain("## Repository blueprint");
+    expect(readme).not.toMatch(/introduced in v9 \(ADR 0011\)|Retired v7\/v8/);
     expect(readme).not.toMatch(/### Batch Operations|Smart View Pinning|Quick Settings Panel/);
+    expect(readme).toContain("https://gsd.vinny.dev");
+    expect(readme).toContain("https://gsdtaskmanager.com");
+    expect(readme).toContain("docker compose up");
+    expect(readme).toContain("gsd-mcp-server --setup");
+    expect(readme).not.toContain("npx gsd-mcp-server");
   });
 
   it("states the Node floor next to the Bun requirement", () => {

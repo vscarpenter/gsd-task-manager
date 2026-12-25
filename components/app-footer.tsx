@@ -2,6 +2,21 @@
 
 import Link from "next/link";
 
+const footerLinkClass =
+  "touch-target inline-flex items-center rounded-xs text-accent underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+
+function FooterSep() {
+  return <span aria-hidden="true">{" · "}</span>;
+}
+
+function FooterExternalLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className={footerLinkClass}>
+      {children}
+    </a>
+  );
+}
+
 export function AppFooter() {
   const buildNumber = process.env.NEXT_PUBLIC_BUILD_NUMBER || "dev";
   const buildDate = process.env.NEXT_PUBLIC_BUILD_DATE || "unknown";
@@ -12,25 +27,21 @@ export function AppFooter() {
     >
       <p className="text-center">
         Created by{" "}
-        <a
-          href="https://vinny.dev/"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="touch-target inline-flex items-center rounded-xs text-accent underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-        >
-          {/* Non-breaking space keeps the name whole — at 320px the footer
+        <FooterExternalLink href="https://vinny.dev/">
+          {/* Non-breaking space keeps the name whole. At 320px the footer
               otherwise breaks it as "Vinny / Carpenter". */}
           Vinny&nbsp;Carpenter
-        </a>
-        <span aria-hidden="true">{" · "}</span>
+        </FooterExternalLink>
+        <FooterSep />
+        <FooterExternalLink href="https://github.com/vscarpenter/gsd-task-manager">
+          GitHub
+        </FooterExternalLink>
+        <FooterSep />
         <span className="whitespace-nowrap text-foreground-muted">
           v{buildNumber} · {buildDate}
         </span>
-        <span aria-hidden="true">{" · "}</span>
-        <Link
-          href="/settings#feedback"
-          className="touch-target inline-flex items-center rounded-xs text-accent underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-        >
+        <FooterSep />
+        <Link href="/settings#feedback" className={footerLinkClass}>
           Send feedback
         </Link>
       </p>
