@@ -33,7 +33,6 @@ Preconditions:
 
 ## Gotchas
 
-- `MatrixPage.completeTask` waits for the original card to disappear by id. For a recurring task, also check that the next card has a new `data-task-id`.
 - The drawer focuses its title about 100 milliseconds after it opens, which can steal keystrokes. `MatrixPage.openEditDrawer` waits for that focus.
 - A pointer jump onto a Radix submenu item races its positioning. Use the keyboard path, as the journey does.
 - The header comment in `tests/e2e/recurring-tasks.spec.ts` says the drawer has no recurrence field. It has one now, so this journey sets recurrence through the real control rather than seeding it.

@@ -102,6 +102,27 @@ describe("Playwright quality gates", () => {
     await expect(warmE2ERoutes(request)).rejects.toThrow(/failed to warm/i);
   });
 
+  it("waits for a new data-task-id after every recurring completion", () => {
+    const spec = readFileSync("tests/e2e/recurring-tasks.spec.ts", "utf8");
+    const page = readFileSync("tests/e2e/pages/matrix-page.ts", "utf8");
+
+    for (const title of ["Daily Standup", "Weekly Review", "Monthly Report", "Q2 Recurring"]) {
+      expect(spec, title).toContain(`completeTask("${title}")`);
+    }
+    expect(spec).toContain("not.toHaveAttribute(\"data-task-id\"");
+    expect(spec).not.toContain("Missing task id");
+    expect(page).toContain("Missing task id");
+  });
+
+  it("keeps the completeTask gotcha in the verify-gsd skill, not the feature map", () => {
+    const skill = readFileSync(".claude/skills/verify-gsd/SKILL.md", "utf8");
+    const feature = readFileSync(".claude/skills/verify-gsd/features/task-lifecycle.md", "utf8");
+    const note = "MatrixPage.completeTask` waits for the original card to disappear by id";
+
+    expect(skill).toContain(note);
+    expect(feature).not.toContain(note);
+  });
+
   it("contains no fixed Playwright sleeps", () => {
     const offenders = TypeScriptFiles("tests/e2e").filter((path) =>
       readFileSync(path, "utf8").includes("waitForTimeout")
