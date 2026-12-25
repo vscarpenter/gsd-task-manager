@@ -15,6 +15,8 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 repo="$(cd "$here/../../.." && pwd)"
 spec="$here/SyncConvergence.tla"
+# shellcheck source=../run-configs.sh
+. "$here/../run-configs.sh"
 
 # config name, then the outcome it should have: "holds", or the invariant
 # TLC should report as broken.
@@ -78,21 +80,16 @@ check_config() {
     "$verdict" "$name" "$shown_want" "$shown_got" "${states:-?}" >"$out_dir/$name.line"
 }
 
-# Two configs at a time. check-models.sh runs the other models beside this
-# one, and a checker on a large config holds about 1.4 GB.
-export -f check_config
 export here repo spec out_dir
-printf '%s\0' "${selected[@]}" | xargs -0 -n 1 -P 2 "$BASH" -c 'check_config "$1"' _ || true
+run_configs_parallel "${selected[@]}"
 
-failures=0
-ran="${#selected[@]}"
+keys=()
 for entry in "${selected[@]}"; do
-  name="${entry%% *}"
-  line="$(cat "$out_dir/$name.line" 2>/dev/null || true)"
-  [ -n "$line" ] || line="FAIL $name did not report a result"
-  printf '%s\n' "$line"
-  [ "${line%% *}" = "ok" ] || failures=$((failures + 1))
+  keys+=("${entry%% *}")
 done
+print_config_results "$out_dir" FAIL "${keys[@]}"
+failures="$PRINT_CONFIG_FAILURES"
+ran="${#selected[@]}"
 
 echo "TLC output: $out_dir"
 if [ "$failures" -gt 0 ]; then

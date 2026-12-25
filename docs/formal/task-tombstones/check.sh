@@ -13,6 +13,8 @@ set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../../.." && pwd)"
+# shellcheck source=../run-configs.sh
+. "$here/../run-configs.sh"
 out="$(mktemp -d "${TMPDIR:-/tmp}/task-tombstones.XXXXXX")"
 
 # config:expected result
@@ -55,20 +57,15 @@ check_config() {
     "$verdict" "$config" "$expected" "$got" "${states:-?}" "$seconds" > "$out/$config.line"
 }
 
-# Two configs at a time. check-models.sh runs the other models beside this
-# one, and a checker on a large config can hold more than a gigabyte.
-export -f check_config
 export here root out
-printf '%s\0' "${expectations[@]}" | xargs -0 -n 1 -P 2 "$BASH" -c 'check_config "$1"' _ || true
+run_configs_parallel "${expectations[@]}"
 
-failures=0
+keys=()
 for entry in "${expectations[@]}"; do
-  config="${entry%%:*}"
-  line="$(cat "$out/$config.line" 2>/dev/null || true)"
-  [ -n "$line" ] || line="FAIL $config did not report a result"
-  printf '%s\n' "$line"
-  [ "${line%% *}" = "ok" ] || failures=$((failures + 1))
+  keys+=("${entry%%:*}")
 done
+print_config_results "$out" FAIL "${keys[@]}"
+failures="$PRINT_CONFIG_FAILURES"
 
 echo "TLC output: $out"
 if [ "$failures" -gt 0 ]; then

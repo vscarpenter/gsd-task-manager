@@ -2,7 +2,7 @@
 
 ## Overview
 
-This directory groups four TLA+ models of the web app's sync and task storage. Each child holds one `.tla` module, its `.cfg` files, and a `check.sh` runner. All but retry-budget have a `view.mjs` chart view. Every `check.sh` calls `scripts/tlc.sh`. This directory has no source files of its own.
+This directory groups four TLA+ models of the web app's sync and task storage. Each child holds one `.tla` module, its `.cfg` files, and a `check.sh` runner. All but retry-budget have a `view.mjs` chart view. Every `check.sh` calls `scripts/tlc.sh`. `run-configs.sh` is the shared two-at-a-time runner and crash fallback that sync-convergence, sync-session, and task-tombstones source.
 
 ## Subdirectories & Boundaries
 
