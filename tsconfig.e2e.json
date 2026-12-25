@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "allowJs": true,
+    "types": ["node"],
+    "noEmit": true
+  },
+  "include": [
+    "next-env.d.ts",
+    "env.d.ts",
+    "playwright.config.ts",
+    "playwright.export.config.ts",
+    "tests/e2e/**/*.ts"
+  ],
+  "exclude": ["node_modules"]
+}

@@ -26,14 +26,23 @@ async function openMatrixWithWorker(page: Page, context: BrowserContext): Promis
 async function clickReminder(context: BrowserContext, button: string, taskId: string): Promise<number> {
   const worker = context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker');
   const outcome = await worker.evaluate(async (click) => {
-    const scope = globalThis as unknown as ServiceWorkerGlobalScope;
+    // The worker's global is a ServiceWorkerGlobalScope, but this program
+    // loads the DOM lib, which does not declare that type or ExtendableEvent.
+    const scope = globalThis as unknown as {
+      addEventListener(type: string, listener: (event: ErrorEvent) => void): void;
+      addEventListener(type: string, listener: (event: PromiseRejectionEvent) => void): void;
+      removeEventListener(type: string, listener: (event: ErrorEvent) => void): void;
+      removeEventListener(type: string, listener: (event: PromiseRejectionEvent) => void): void;
+      dispatchEvent(event: Event): boolean;
+      ExtendableEvent: new (type: string) => Event;
+    };
     const problems: string[] = [];
     const onError = (event: ErrorEvent) => { problems.push(event.message); event.preventDefault(); };
     const onRejection = (event: PromiseRejectionEvent) => { problems.push(String(event.reason)); event.preventDefault(); };
     scope.addEventListener('error', onError);
     scope.addEventListener('unhandledrejection', onRejection);
     const at = Date.now();
-    scope.dispatchEvent(Object.assign(new ExtendableEvent('notificationclick'), {
+    scope.dispatchEvent(Object.assign(new scope.ExtendableEvent('notificationclick'), {
       action: click.button,
       notification: { data: { taskId: click.taskId }, close: () => {} },
     }));

@@ -44,7 +44,7 @@ Before changing sync, sign-in, import, web capture, the service worker, or the M
 - `bun run test` - Run Vitest tests in CI mode (`bun test` invokes bun's built-in runner, not vitest)
 - `bun run test:watch` - Run Vitest in watch mode
 - `bun run test -- --coverage` - Generate coverage report (target: ≥80%)
-- `bun run typecheck:tests` - Typecheck the Vitest suites through `tsconfig.tests.json`, because `tsconfig.json` leaves `tests/` out. `bun run --cwd packages/mcp-server typecheck:tests` checks the MCP tests.
+- `bun run typecheck:tests` - Typecheck the Vitest suites through `tsconfig.tests.json`, because `tsconfig.json` leaves `tests/` out. `bun run typecheck:e2e` checks the Playwright specs through `tsconfig.e2e.json`. `bun run --cwd packages/mcp-server typecheck:tests` checks the MCP tests.
 - `bun run quality:bundle` - Check first-load JavaScript per route against `scripts/bundle-budget.json` (needs a built `out/`; refresh with `node scripts/check-bundle-budget.cjs --write-baseline` after `bash scripts/build-local.sh`)
 
 ### Build & Deployment
@@ -174,7 +174,7 @@ The quiz in `coding-standards.md` (Phase 3, Comprehension Gate) applies to PRs t
 Other non-trivial PRs get the change report without a quiz.
 
 ### Pre-commit
-- Run `bun run test`, `bun typecheck`, `bun run typecheck:tests`, `bun lint`, `bun run quality:shape`, and `bun run knip` before committing (CI's lint job runs the last three)
+- Run `bun run test`, `bun typecheck`, `bun run typecheck:tests`, `bun run typecheck:e2e`, `bun lint`, `bun run quality:shape`, and `bun run knip` before committing (CI's lint job runs the last three)
 - Static export mode means no API routes or SSR
 
 ### Testing

@@ -35,6 +35,7 @@ non-trivial pull request:
 bun run test -- --coverage
 bun typecheck
 bun run typecheck:tests
+bun run typecheck:e2e
 bun lint
 bun run quality:shape
 bun run knip

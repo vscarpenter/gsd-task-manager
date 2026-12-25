@@ -43,7 +43,11 @@ export async function findTopbarCover(page: Page): Promise<TopbarCover | null> {
       const painted = document.elementFromPoint(edge.x + edge.width / 2, edge.bottom - EDGE_INSET_PX);
       if (!painted || topbar.contains(painted)) continue;
       const by = painted.closest("[data-testid]")?.getAttribute("data-testid") ?? painted.tagName.toLowerCase();
-      cover = { by: cover?.by ?? by, fromScrollY: cover?.fromScrollY ?? offset, toScrollY: offset };
+      if (cover === null) {
+        cover = { by, fromScrollY: offset, toScrollY: offset };
+      } else {
+        cover.toScrollY = offset;
+      }
     }
     return cover;
   });

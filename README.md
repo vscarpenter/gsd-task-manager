@@ -101,6 +101,7 @@ bun run test
 bun run test -- --coverage
 bun typecheck
 bun run typecheck:tests
+bun run typecheck:e2e
 bun lint
 bun run quality:shape
 bun run knip
@@ -309,7 +310,7 @@ comes from the code or a comment in the named file.
 ### System Verification
 
 - Run: `bun run test`
-- Run: `bun typecheck`, `bun run typecheck:tests`, `bun lint`,
+- Run: `bun typecheck`, `bun run typecheck:tests`, `bun run typecheck:e2e`, `bun lint`,
   `bun run quality:shape`, and `bun run knip`
 - Run: `bun run build:e2e`, then `bun run test:e2e:export` for the browser suite
 
