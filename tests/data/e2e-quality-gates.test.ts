@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
-import { readFileSync, readdirSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { E2E_WARM_ROUTES, warmE2ERoutes } from "../../tests/e2e/global-setup";
@@ -23,6 +24,12 @@ function firstRunScript(job: string): string {
   const indent = lines[first].search(/\S/);
   const end = lines.findIndex((line, index) => index > first && line.trim() !== "" && line.search(/\S/) < indent);
   return lines.slice(first, end === -1 ? undefined : end).map((line) => line.slice(indent)).join("\n");
+}
+
+/** The script of the named step's `run: |` block in a job. */
+function stepRunScript(job: string, step: string): string {
+  const start = job.indexOf(`- name: ${step}\n`);
+  return start === -1 ? "" : firstRunScript(job.slice(start));
 }
 
 function TypeScriptFiles(root: string): string[] {
@@ -145,6 +152,63 @@ describe("Playwright quality gates", () => {
     expect(shardJob).toMatch(
       /if: matrix\.browser == 'chromium' && matrix\.shard == matrix\.of\n\s+run: bun run test:csp/,
     );
+  });
+
+  // The build wants the CPU while the browser install waits on downloads.
+  it("should_build_the_export_while_the_browser_installs", () => {
+    const shardJob = workflowJob(readFileSync(".github/workflows/ci.yml", "utf8"), "e2e-shard");
+    const order = [
+      "- name: Start the production export build\n",
+      "uses: ./.github/actions/install-playwright\n",
+      "- name: Wait for the production export build\n",
+      "run: bun run test:pwa -- ${{ matrix.browser }}",
+      "run: bun run test:e2e:export -- --project=${{ matrix.browser }}",
+    ].map((text) => shardJob.indexOf(text));
+
+    expect(order.every((index) => index !== -1)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(stepRunScript(shardJob, "Start the production export build")).toContain("bun run build:e2e");
+    // A build that never reports would otherwise hold the job for its whole timeout.
+    expect(shardJob).toMatch(/- name: Wait for the production export build\n\s+timeout-minutes: 10\n/);
+  });
+
+  // A stand-in `bun` holds the build open until the test releases it, then
+  // exits with the status under test.
+  it.each([
+    [0, "the_build_passed"],
+    [3, "the_build_failed"],
+  ])("should_end_the_wait_step_with_exit_%i_when_%s", (buildStatus) => {
+    const shardJob = workflowJob(readFileSync(".github/workflows/ci.yml", "utf8"), "e2e-shard");
+    const work = mkdtempSync(join(tmpdir(), "gsd-e2e-build-"));
+    const release = join(work, "release");
+    writeFileSync(join(work, "bun"), `#!/usr/bin/env bash
+until [ -f "${release}" ]; do sleep 0.02; done
+echo "output of $*"
+exit ${buildStatus}
+`);
+    chmodSync(join(work, "bun"), 0o755);
+    const run = (step: string) => spawnSync("bash", ["-eo", "pipefail", "-c", stepRunScript(shardJob, step)], {
+      encoding: "utf8",
+      env: { ...process.env, PATH: `${work}:${process.env.PATH}`, RUNNER_TEMP: work },
+      timeout: 10_000,
+    });
+
+    try {
+      const start = run("Start the production export build");
+      const stillBuilding = !existsSync(join(work, "build-e2e.status"));
+      writeFileSync(release, "");
+      const wait = run("Wait for the production export build");
+
+      // A start step that kept the build's output open would hang here.
+      expect(start.error).toBeUndefined();
+      expect(start.status).toBe(0);
+      expect(stillBuilding).toBe(true);
+      expect(wait.status).toBe(buildStatus);
+      expect(wait.stdout).toContain("output of run build:e2e");
+    } finally {
+      writeFileSync(release, "");
+      rmSync(work, { recursive: true, force: true });
+    }
   });
 
   // Two shards uploading under one artifact name would fail the second upload.
