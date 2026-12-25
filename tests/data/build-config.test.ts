@@ -303,6 +303,7 @@ describe("build configuration", () => {
     const ci = readFileSync(".github/workflows/ci.yml", "utf8");
     const sonar = readFileSync(".github/workflows/sonarcloud.yml", "utf8");
     const vitestJobs = [
+      workflowJob(ci, "unit-shard"),
       workflowJob(ci, "test"),
       workflowJob(ci, "mcp-coverage"),
       workflowJob(sonar, "sonarcloud"),
