@@ -28,7 +28,7 @@ The model lives in `docs/formal/retry-budget/`. It follows one task, its queue r
 bash docs/formal/retry-budget/check.sh
 ```
 
-Every line must start with `ok`. CI runs the same check in the `test` job.
+Every line must start with `ok`. CI runs the same check in the `models` job, which the required `test` check waits for.
 
 ## When a change touches this code
 

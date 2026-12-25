@@ -38,4 +38,4 @@ This directory holds a TLA+ model of one task's sync retry budget on one web dev
 ## Verification
 
 - `bun run test tests/data/check-models.test.ts` covers the runner that finds this model in CI.
-- CI's `test` job runs it through `scripts/check-models.sh`.
+- CI's `models` job runs it through `scripts/check-models.sh`, and the required `test` check fails unless that job passed.
