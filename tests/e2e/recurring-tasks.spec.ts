@@ -98,6 +98,21 @@ async function getTaskCountByTitle(
   return page.locator(`[data-testid='task-card']`).filter({ hasText: titleSubstring }).count();
 }
 
+async function taskId(card: import("@playwright/test").Locator): Promise<string> {
+  const id = await card.getAttribute("data-task-id");
+  expect(id).toBeTruthy();
+  return id!;
+}
+
+async function expectNewInstance(
+  card: import("@playwright/test").Locator,
+  previousId: string
+): Promise<void> {
+  await expect(card).toBeVisible();
+  await expect(card).toHaveAttribute("data-task-id", /.+/);
+  await expect(card).not.toHaveAttribute("data-task-id", previousId);
+}
+
 test.describe("Recurring Task Auto-Creation", () => {
   test.beforeEach(async ({ clearIndexedDB }) => {
     // Fixture clears IndexedDB
@@ -124,14 +139,11 @@ test.describe("Recurring Task Auto-Creation", () => {
     // Verify task appears
     const taskCard = page.locator("[data-testid='task-card']").filter({ hasText: "Daily Standup" });
     await expect(taskCard).toBeVisible();
-    const firstId = await taskCard.getAttribute("data-task-id");
-    if (!firstId) throw new Error("Missing task id");
+    const firstId = await taskId(taskCard);
 
     await new MatrixPage(page).completeTask("Daily Standup");
 
-    await expect(taskCard).toBeVisible();
-    await expect(taskCard).toHaveAttribute("data-task-id", /.+/);
-    await expect(taskCard).not.toHaveAttribute("data-task-id", firstId);
+    await expectNewInstance(taskCard, firstId);
   });
 
   test("completing a weekly recurring task creates a new instance", async ({ page }) => {
@@ -152,16 +164,12 @@ test.describe("Recurring Task Auto-Creation", () => {
     await waitForAppLoad(page);
 
     const taskCard = page.locator("[data-testid='task-card']").filter({ hasText: "Weekly Review" });
-    await expect(taskCard.first()).toBeVisible();
+    await expect(taskCard).toBeVisible();
+    const firstId = await taskId(taskCard);
 
-    // Complete the task
-    await taskCard.first().locator("[data-testid='complete-task']").click();
+    await new MatrixPage(page).completeTask("Weekly Review");
 
-    // New instance should appear (completed one may be hidden)
-    const visibleCards = page.locator("[data-testid='task-card']").filter({ hasText: "Weekly Review" });
-    await expect(visibleCards.first()).toBeVisible({ timeout: 5000 });
-    const count = await visibleCards.count();
-    expect(count).toBeGreaterThanOrEqual(1);
+    await expectNewInstance(taskCard, firstId);
   });
 
   test("completing a monthly recurring task creates a new instance", async ({ page }) => {
@@ -182,16 +190,12 @@ test.describe("Recurring Task Auto-Creation", () => {
     await waitForAppLoad(page);
 
     const taskCard = page.locator("[data-testid='task-card']").filter({ hasText: "Monthly Report" });
-    await expect(taskCard.first()).toBeVisible();
+    await expect(taskCard).toBeVisible();
+    const firstId = await taskId(taskCard);
 
-    // Complete the task
-    await taskCard.first().locator("[data-testid='complete-task']").click();
+    await new MatrixPage(page).completeTask("Monthly Report");
 
-    // New instance should appear (completed one may be hidden)
-    const visibleCards = page.locator("[data-testid='task-card']").filter({ hasText: "Monthly Report" });
-    await expect(visibleCards.first()).toBeVisible({ timeout: 5000 });
-    const count = await visibleCards.count();
-    expect(count).toBeGreaterThanOrEqual(1);
+    await expectNewInstance(taskCard, firstId);
   });
 
   test("completing a non-recurring task does NOT create a new instance", async ({ page }) => {
@@ -232,13 +236,11 @@ test.describe("Recurring Task Auto-Creation", () => {
     // Verify task is in Q2
     const q2 = page.locator("[data-testid='quadrant-q2']");
     const taskInQ2 = q2.locator("[data-testid='task-card']").filter({ hasText: "Q2 Recurring" });
-    await expect(taskInQ2.first()).toBeVisible();
+    await expect(taskInQ2).toBeVisible();
+    const firstId = await taskId(taskInQ2);
 
-    // Complete it
-    await taskInQ2.first().locator("[data-testid='complete-task']").click();
+    await new MatrixPage(page).completeTask("Q2 Recurring");
 
-    // New instance should also appear in Q2 (uncompleted)
-    const newInstanceInQ2 = q2.locator("[data-testid='task-card']").filter({ hasText: "Q2 Recurring" });
-    await expect(newInstanceInQ2.first()).toBeVisible();
+    await expectNewInstance(taskInQ2, firstId);
   });
 });
