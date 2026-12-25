@@ -12,8 +12,8 @@ Branch `claude/focus-walk-whats-new-6rc36t`, off main at `0c6a127`. Standard tie
 
 ## Resuming From Here
 
-- **Done:** one commit on the branch, pushed, PR open.
-- **Next:** CI shows Firefox and WebKit, which this container can't run.
+- **Done:** merged as #847.
+- **Next:** nothing.
 - **Blocked:** nothing.
 - **Found on the way, not fixed:** a returning user with unseen notes gets the cue about 300ms after the matrix, and it moves the matrix down one to three lines. That's app behavior, so I left it.
 - **Probably the same cause, not retested:** the "extra scroll in both phone cases on Chromium after seeding" noted below.
@@ -41,10 +41,9 @@ Branch `fix/webkit-focus-not-obscured-timeout`, off main at `7e94a84`. Standard 
 
 ## Resuming From Here
 
-- **Done:** one commit on the branch. Not pushed.
-- **Next:** push and open the PR. Only CI shows the WebKit times on GitHub's runners.
+- **Done:** merged as #838. The timeout comment now matches the 60 and 180 second budgets.
+- **Next:** nothing.
 - **Blocked:** nothing.
-- **Left alone:** the 60 and 180 second budgets, and the comment above them that quotes the old timings.
 - **Found on the way, not fixed:** setup is now the larger half of this test. Nine captures through the capture bar took 5 to 9 seconds in WebKit.
 - **Not run:** the full e2e suites. `verify` stops here, because only test code changed.
 
@@ -63,8 +62,8 @@ Branch `chore/bump-bun-1.5.0`, off main at `58aa619`. Standard tier: one version
 
 ## Resuming From Here
 
-- **Done:** one commit on the branch. Not pushed.
-- **Next:** push and open the PR. CI has to prove that `setup-bun` installs 1.5.0 on the runners.
+- **Done:** merged as #837.
+- **Next:** nothing.
 - **Blocked:** nothing.
 - **Found on the way:** `Publish Docker Image` has failed on `main` since #835. The pin check rejects the image's Bun 1.4.5 against the 1.4.4 pin. This change fixes it, because the pin and the image agree again.
 - **Watch:** Dependabot refreshes the `oven/bun:1` digest on its own. The next Bun release will break the image build the same way until the pin moves with it.
