@@ -1,7 +1,29 @@
+import { spawnSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { E2E_WARM_ROUTES, warmE2ERoutes } from "../../tests/e2e/global-setup";
+
+const BROWSERS = ["chromium", "firefox", "webkit"];
+
+/** One job's text from a workflow file: its `  job:` line up to the next job. */
+function workflowJob(workflow: string, job: string): string {
+  const start = workflow.indexOf(`\n  ${job}:\n`);
+  if (start === -1) return "";
+  const body = workflow.slice(start + 1);
+  const next = body.slice(1).search(/\n {2}[a-z][\w-]*:\n/);
+  return next === -1 ? body : body.slice(0, next + 1);
+}
+
+/** The script of a job's first `run: |` block, without its indentation. */
+function firstRunScript(job: string): string {
+  const lines = job.split("\n");
+  const first = lines.findIndex((line) => /^\s+run: \|$/.test(line)) + 1;
+  if (first === 0) return "";
+  const indent = lines[first].search(/\S/);
+  const end = lines.findIndex((line, index) => index > first && line.trim() !== "" && line.search(/\S/) < indent);
+  return lines.slice(first, end === -1 ? undefined : end).map((line) => line.slice(indent)).join("\n");
+}
 
 function TypeScriptFiles(root: string): string[] {
   return readdirSync(root, { withFileTypes: true }).flatMap((entry) => {
@@ -92,6 +114,74 @@ describe("Playwright quality gates", () => {
     expect(installer).toContain('playwright install --with-deps "$PLAYWRIGHT_BROWSER"');
     expect(workflow).toContain("--project=${{ matrix.browser }}");
     expect(workflow).not.toContain("e2e-chromium:");
+  });
+
+  // A browser's suite is split across runners. A gap in a browser's shards
+  // would drop that shard's tests from CI without failing anything.
+  it("should_split_each_browser_into_a_complete_set_of_shards", () => {
+    const shardJob = workflowJob(readFileSync(".github/workflows/ci.yml", "utf8"), "e2e-shard");
+    const entries = [...shardJob.matchAll(/- \{ browser: (\w+), shard: (\d+), of: (\d+) \}/g)];
+
+    for (const browser of BROWSERS) {
+      const shards = entries.filter((entry) => entry[1] === browser);
+      const total = Number(shards[0]?.[3]);
+
+      expect(total, browser).toBeGreaterThan(1);
+      expect(shards.map((entry) => `${entry[2]}/${entry[3]}`), browser).toEqual(
+        Array.from({ length: total }, (_, index) => `${index + 1}/${total}`),
+      );
+    }
+    expect(entries.every((entry) => BROWSERS.includes(entry[1]))).toBe(true);
+    expect(shardJob).toContain("--shard=${{ matrix.shard }}/${{ matrix.of }}");
+  });
+
+  // The PWA and CSP checks cover the whole export, so one shard per browser runs them.
+  it("should_run_the_whole_export_checks_once_per_browser", () => {
+    const shardJob = workflowJob(readFileSync(".github/workflows/ci.yml", "utf8"), "e2e-shard");
+
+    expect(shardJob).toMatch(
+      /if: matrix\.shard == matrix\.of\n\s+run: bun run test:pwa -- \$\{\{ matrix\.browser \}\}/,
+    );
+    expect(shardJob).toMatch(
+      /if: matrix\.browser == 'chromium' && matrix\.shard == matrix\.of\n\s+run: bun run test:csp/,
+    );
+  });
+
+  // Two shards uploading under one artifact name would fail the second upload.
+  it("should_name_each_shards_report_artifact_after_its_browser_and_shard", () => {
+    const shardJob = workflowJob(readFileSync(".github/workflows/ci.yml", "utf8"), "e2e-shard");
+
+    expect(shardJob).toContain("name: playwright-report-${{ matrix.browser }}-${{ matrix.shard }}");
+  });
+
+  // The ruleset requires "e2e (chromium)", "e2e (firefox)" and "e2e (webkit)".
+  // The e2e job keeps those names and stands for every shard.
+  it("should_report_the_required_e2e_checks_from_the_shards", () => {
+    const gate = workflowJob(readFileSync(".github/workflows/ci.yml", "utf8"), "e2e");
+
+    expect(gate).toMatch(/^ {4}needs: e2e-shard$/m);
+    // A job skipped because a shard failed would count as a passed required check.
+    expect(gate).toMatch(/^ {4}if: \$\{\{ always\(\) \}\}$/m);
+    expect(gate).toMatch(/browser:\s*\[chromium, firefox, webkit\]/);
+    expect(gate).toContain("SHARDS_RESULT: ${{ needs.e2e-shard.result }}");
+  });
+
+  it.each([
+    ["success", 0],
+    ["failure", 1],
+    ["cancelled", 1],
+    ["skipped", 1],
+    ["", 1],
+  ])("should_exit_the_e2e_gate_for_shard_result_%j_with_%i", (result, status) => {
+    const gate = workflowJob(readFileSync(".github/workflows/ci.yml", "utf8"), "e2e");
+    const script = firstRunScript(gate);
+
+    expect(script).not.toBe("");
+    const run = spawnSync("bash", ["-e", "-c", script], {
+      env: { ...process.env, SHARDS_RESULT: result },
+    });
+
+    expect(run.status).toBe(status);
   });
 
   // Every spec runs against the production export instead; the dev config stays

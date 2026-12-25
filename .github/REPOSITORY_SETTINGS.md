@@ -26,6 +26,8 @@ live rules with `gh api repos/{owner}/{repo}/rulesets/8643215`.
     - `lint`, `typecheck`, `test`, `build` (`.github/workflows/ci.yml`)
     - `audit` (`.github/workflows/security-audit.yml`)
     - `e2e (chromium)`, `e2e (firefox)`, `e2e (webkit)` (`.github/workflows/ci.yml`)
+      Each one passes only when every `e2e shard` job passed. Don't require the
+      shard jobs themselves: their names change with the shard counts.
     - `pr-shape` (`.github/workflows/pr-shape.yml`). A PR over 15 counted files
       needs the `large-pr` label, and a version bump needs a `chore(release)` title.
   - A check must have run at least once before the ruleset can require it.
