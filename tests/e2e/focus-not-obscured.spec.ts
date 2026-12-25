@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { test, expect } from "./fixtures/test-fixtures";
+import { createTaskViaCaptureBar, waitForAppLoad } from "./helpers/test-helpers";
 import { loadFocusMatrix } from "./helpers/focus-matrix";
 import { findHiddenFocusStops, startAtMainContent } from "./helpers/focus-visibility";
 
@@ -175,10 +176,27 @@ test.describe("Focus not obscured", () => {
     // full run, though its focus returns with preventScroll.
     test.fixme(({ browserName }) => browserName === "webkit", "WebKit jumps the page when a modal's scroll lock lifts");
 
+    // Scroll restoration depends on the state left by capture on phones.
+    const TASKS = [
+      "Pay rent !!", "Plan the roadmap *", "Reply to the landlord !", "Clean the garage",
+      "File taxes !!", "Read the RFC *", "Book the dentist !", "Sort the photos", "Renew passport *",
+    ];
+
+    /**
+     * Ends on a fresh load: after a capture the matrix scrolls to the new card on a
+     * later frame, and that scroll must not land in the middle of a check.
+     */
+    async function loadCapturedMatrix(page: Page): Promise<void> {
+      await waitForAppLoad(page);
+      for (const title of TASKS) await createTaskViaCaptureBar(page, title);
+      await page.reload({ waitUntil: "networkidle" });
+      await waitForAppLoad(page);
+    }
+
     for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 600 }]) {
       test(`closing a card menu leaves the page in place at ${viewport.width}px`, async ({ page }) => {
         await page.setViewportSize(viewport);
-        await loadFocusMatrix(page);
+        await loadCapturedMatrix(page);
         const trigger = page.getByRole("button", { name: "More actions" }).nth(PARKED_CARD);
         const parkedY = await parkNearTop(page, trigger);
         await focusInPlace(trigger);
@@ -196,7 +214,7 @@ test.describe("Focus not obscured", () => {
 
     test("closing the edit drawer leaves the page in place on a phone", async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
-      await loadFocusMatrix(page);
+      await loadCapturedMatrix(page);
       const edit = page.getByRole("button", { name: "Edit task" }).nth(PARKED_CARD);
       const parkedY = await parkNearTop(page, edit);
       await focusInPlace(edit);
