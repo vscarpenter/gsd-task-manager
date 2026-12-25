@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Runs every sync-session config through scripts/tlc.sh and compares each
 # result to the outcome it expects. Prints one line per config and exits 0
-# only when every result matches.
+# only when every result matches. Two configs run at a time, and the lines
+# print in the listed order at the end.
 #
 # Usage: bash docs/formal/sync-session/check.sh
 #
@@ -52,24 +53,37 @@ states_of() {
   sed -n 's/.* \([0-9]*\) distinct states found.*/\1/p' "$1" | tail -n 1
 }
 
-failures=0
-for row in "${expectations[@]}"; do
-  IFS='|' read -r config expected why <<<"$row"
+# Checks one "config|expected|why" row and writes its result line to $out_dir/CONFIG.line.
+check_config() {
+  local config expected why log start got elapsed states status
+  IFS='|' read -r config expected why <<<"$1"
   log="$out_dir/${config%.cfg}.out"
   start=$SECONDS
   bash "$repo/scripts/tlc.sh" "$spec" "$here/$config" >"$log" 2>&1
   got="$(outcome_of "$log")"
   elapsed=$((SECONDS - start))
   states="$(states_of "$log")"
-  if [ "$got" = "$expected" ]; then
-    status="ok"
-  else
-    status="MISMATCH"
+  if [ "$got" = "$expected" ]; then status="ok"; else status="MISMATCH"; fi
+  printf '%-8s %-24s expected %-34s got %-34s %8s states %3ss  (%s)\n' \
+    "$status" "$config" "$expected" "$got" "${states:-?}" "$elapsed" "$why" >"$out_dir/${config%.cfg}.line"
+}
+
+# Two configs at a time. check-models.sh runs the other models beside this
+# one, and a checker on a large config can hold more than a gigabyte.
+export -f check_config outcome_of states_of
+export here repo spec out_dir
+printf '%s\0' "${expectations[@]}" | xargs -0 -n 1 -P 2 "$BASH" -c 'check_config "$1"' _ || true
+
+failures=0
+for row in "${expectations[@]}"; do
+  config="${row%%|*}"
+  line="$(cat "$out_dir/${config%.cfg}.line" 2>/dev/null || true)"
+  [ -n "$line" ] || line="MISMATCH $config did not report a result"
+  printf '%s\n' "$line"
+  if [ "${line%% *}" != "ok" ]; then
     failures=$((failures + 1))
     keep_output=1
   fi
-  printf '%-8s %-24s expected %-34s got %-34s %8s states %3ss  (%s)\n' \
-    "$status" "$config" "$expected" "$got" "${states:-?}" "$elapsed" "$why"
 done
 
 if [ "$failures" -gt 0 ]; then
