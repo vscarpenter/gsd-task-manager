@@ -160,9 +160,10 @@ jobs:
           - { browser: webkit, shard: 3, of: 5 }
           - { browser: webkit, shard: 4, of: 5 }
           - { browser: webkit, shard: 5, of: 5 }
-          - { browser: firefox, shard: 1, of: 3 }
-          - { browser: firefox, shard: 2, of: 3 }
-          - { browser: firefox, shard: 3, of: 3 }
+          - { browser: firefox, shard: 1, of: 4 }
+          - { browser: firefox, shard: 2, of: 4 }
+          - { browser: firefox, shard: 3, of: 4 }
+          - { browser: firefox, shard: 4, of: 4 }
           - { browser: chromium, shard: 1, of: 2 }
           - { browser: chromium, shard: 2, of: 2 }
     steps:
