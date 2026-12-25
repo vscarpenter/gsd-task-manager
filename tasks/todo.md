@@ -732,6 +732,12 @@ Owner decisions (2026-11-03): a pull that changes the due date resets the remind
 - **Follow-up, other repos:** iOS (`ReminderMath.swift:51`) and Android (`ReminderPlanner.kt:52-54`) still fire a snooze that ends before the reminder time, then mark it sent, so they carry bug 2. Their corpus copies are still v1. Each needs the v2 corpus and the matching change in its own session. Bug 1 wasn't checked on either.
 - **Not fixed, out of scope:** a pull that changes only `notifyBefore` keeps the sent flag, because PocketBase stores an unset offset as 0 and a reset would re-fire on unrelated edits. A snooze or completion that lands between the checker's read and its show still shows that reminder. Two open tabs can each show the same reminder.
 
+# Recurring completion in verify-gsd
+
+- [x] Reproduce the daily task timeout through MatrixPage. In Chromium the original assertion waited its full five seconds for a title the next occurrence keeps.
+- [x] Wait for the original card by id and verify a different id appears. Route the recurring journey through the same helper.
+- [x] Check one-time completion as well. The Chromium trace showed 289 ms for the recurring disappearance check and 67 ms for the one-time check.
+
 # verify-gsd skill (2026-11-02)
 
 Branch: `chore/verify-gsd-skill` off `main` (`1f261ac`). Standard tier: skill files and a helper, no app code. PR #667 is open at `3d0b8ef`, and the snapshot fix is committed on top of it but not pushed.

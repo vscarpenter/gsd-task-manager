@@ -142,5 +142,5 @@ Evidence stays. The helper also leaves the `$TMPDIR` snapshot in place, because 
 - Don't trust a screenshot from `page.screenshot()` taken right after a navigation. On Review it showed Active tasks 2 and Completion rate 27% while the page settled on 4 and 50%, with the previous page ghosted behind it. `proof.capture` waits for identical frames and logs to `unsettled-captures.jsonl` if the page never stops moving.
 - Don't filter `drive` output through a grep without checking the exit code. In zsh, an unquoted `$var` holding a command doesn't word-split, so the command never runs and the filter hides the error.
 - Each build bumps the patch number in `.build-info.json`, which git ignores. It happens with any local `bun run build`.
-- `MatrixPage.completeTask` waits for the title to disappear, so it times out on a recurring task, whose next instance keeps the title.
+- `MatrixPage.completeTask` waits for the original card to disappear by id. For a recurring task, also check that the next card has a new `data-task-id`.
 - If `up` reports a missing browser, run `bunx playwright install chromium`.
