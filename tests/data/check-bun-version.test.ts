@@ -296,6 +296,32 @@ describe("rejected bun install lockfile", () => {
     expect(result.status).not.toBe(0);
     expect(existsSync(join(dir, "bun.lock"))).toBe(false);
   });
+
+  it("does not leave a new bun.lock behind when .bun-version and packageManager disagree", () => {
+    const dir = writeMismatchedFixture({ withLockfile: false });
+    writeFileSync(join(dir, ".bun-version"), "1.4.4\n");
+    writeFileSync(
+      join(dir, "package.json"),
+      JSON.stringify(
+        {
+          name: "bun-pin-fixture",
+          private: true,
+          packageManager: "bun@1.5.0",
+          scripts: { preinstall: "bun scripts/check-bun-version.cjs" },
+          dependencies: { clsx: "2.1.1" },
+        },
+        null,
+        2
+      )
+    );
+
+    const result = spawnSync("bun", ["install"], { cwd: dir, encoding: "utf8" });
+
+    expect(result.status).not.toBe(0);
+    expect(result.stderr + result.stdout).toContain("1.4.4");
+    expect(result.stderr + result.stdout).toContain("1.5.0");
+    expect(existsSync(join(dir, "bun.lock"))).toBe(false);
+  });
 });
 
 describe("restoreLockfile", () => {

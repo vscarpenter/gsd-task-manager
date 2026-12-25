@@ -115,13 +115,18 @@ function runningBunVersion() {
 
 function main() {
   const root = resolve(__dirname, "..");
-  const pinned = repoBunPin(root);
-  const running = runningBunVersion();
-  const problems = checkBunVersion({ pinned, running });
-  for (const problem of problems) console.error(problem);
-  if (problems.length > 0) {
+  try {
+    const pinned = repoBunPin(root);
+    const running = runningBunVersion();
+    const problems = checkBunVersion({ pinned, running });
+    for (const problem of problems) console.error(problem);
+    if (problems.length > 0) {
+      restoreLockfile(root);
+      process.exit(1);
+    }
+  } catch (error) {
     restoreLockfile(root);
-    process.exit(1);
+    throw error;
   }
 }
 
