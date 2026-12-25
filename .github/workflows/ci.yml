@@ -185,11 +185,12 @@ jobs:
       - name: Build production export
         run: bun run build:e2e
       # These two check the whole export, so one shard per browser runs them.
+      # The last shard takes them because the first one runs the longest specs.
       - name: Verify production PWA lifecycle in ${{ matrix.browser }}
-        if: matrix.shard == 1
+        if: matrix.shard == matrix.of
         run: bun run test:pwa -- ${{ matrix.browser }}
       - name: Boot production export under strict CSP
-        if: matrix.browser == 'chromium' && matrix.shard == 1
+        if: matrix.browser == 'chromium' && matrix.shard == matrix.of
         run: bun run test:csp
       - name: Run end-to-end tests against the production export in ${{ matrix.browser }}
         run: bun run test:e2e:export -- --project=${{ matrix.browser }} --shard=${{ matrix.shard }}/${{ matrix.of }}

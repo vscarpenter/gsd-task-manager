@@ -139,9 +139,11 @@ describe("Playwright quality gates", () => {
   it("should_run_the_whole_export_checks_once_per_browser", () => {
     const shardJob = workflowJob(readFileSync(".github/workflows/ci.yml", "utf8"), "e2e-shard");
 
-    expect(shardJob).toMatch(/if: matrix\.shard == 1\n\s+run: bun run test:pwa -- \$\{\{ matrix\.browser \}\}/);
     expect(shardJob).toMatch(
-      /if: matrix\.browser == 'chromium' && matrix\.shard == 1\n\s+run: bun run test:csp/,
+      /if: matrix\.shard == matrix\.of\n\s+run: bun run test:pwa -- \$\{\{ matrix\.browser \}\}/,
+    );
+    expect(shardJob).toMatch(
+      /if: matrix\.browser == 'chromium' && matrix\.shard == matrix\.of\n\s+run: bun run test:csp/,
     );
   });
 
