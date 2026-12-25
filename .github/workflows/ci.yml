@@ -178,12 +178,26 @@ jobs:
         run: echo 'precedence ::ffff:0:0/96 100' | sudo tee -a /etc/gai.conf
       - name: Install dependencies
         run: bun install --frozen-lockfile
+      # The build wants the CPU while the browser install waits on downloads,
+      # so the two overlap. The wait step below prints the build's log and
+      # takes its exit status.
+      - name: Start the production export build
+        run: |
+          (
+            status=0
+            bun run build:e2e || status=$?
+            echo "$status" > "$RUNNER_TEMP/build-e2e.status"
+          ) > "$RUNNER_TEMP/build-e2e.log" 2>&1 &
       - name: Install ${{ matrix.browser }}
         uses: ./.github/actions/install-playwright
         with:
           browser: ${{ matrix.browser }}
-      - name: Build production export
-        run: bun run build:e2e
+      - name: Wait for the production export build
+        timeout-minutes: 10
+        run: |
+          until [ -s "$RUNNER_TEMP/build-e2e.status" ]; do sleep 1; done
+          cat "$RUNNER_TEMP/build-e2e.log"
+          exit "$(cat "$RUNNER_TEMP/build-e2e.status")"
       # These two check the whole export, so one shard per browser runs them.
       # The last shard takes them because the first one runs the longest specs.
       - name: Verify production PWA lifecycle in ${{ matrix.browser }}

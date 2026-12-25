@@ -22,12 +22,13 @@ describe("production export journeys", () => {
 
   it("should_run_the_export_journeys_after_the_production_build_in_ci", () => {
     const workflow = readFileSync(".github/workflows/ci.yml", "utf8");
-    const build = workflow.indexOf("run: bun run build:e2e");
+    const build = workflow.indexOf("- name: Wait for the production export build");
     const journeys = workflow.indexOf(
       "run: bun run test:e2e:export -- --project=${{ matrix.browser }}"
     );
     const packageJson = JSON.parse(readFileSync("package.json", "utf8"));
 
+    expect(workflow).toContain("bun run build:e2e");
     expect(build).toBeGreaterThan(-1);
     expect(journeys).toBeGreaterThan(build);
     expect(packageJson.scripts["test:e2e:export"]).toBe(
