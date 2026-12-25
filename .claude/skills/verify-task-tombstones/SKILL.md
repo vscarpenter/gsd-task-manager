@@ -47,7 +47,7 @@ None is open in the model. The model found seven on 2026-11-08, and each was rep
 bash docs/formal/task-tombstones/check.sh
 ```
 
-It runs 13 configs through `scripts/tlc.sh`, which pins TLC 1.7.4 by hash and needs Java 11 or later. The first run downloads the jar. CI runs it on every PR, in the required `test` job. It prints one line per config and exits 0 only when every line says `ok`.
+It runs 13 configs through `scripts/tlc.sh`, which pins TLC 1.7.4 by hash and needs Java 11 or later. The first run downloads the jar. CI runs it on every PR in the `models` job, which the required `test` check waits for. It prints one line per config and exits 0 only when every line says `ok`.
 
 `TaskTombstones.cfg` is the code as it is, and every rule must hold. Each `Broken-*.cfg` sets the `Variant` constant to remove one guard the code has, so each rule has been seen to fail.
 
