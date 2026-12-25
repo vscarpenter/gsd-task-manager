@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures/test-fixtures";
 import { createTaskViaCaptureBar, findTopbarCover, waitForAppLoad } from "./helpers/test-helpers";
+import { loadFocusMatrix } from "./helpers/focus-matrix";
 import { findHiddenFocusStops, startAtMainContent } from "./helpers/focus-visibility";
 
 /**
@@ -16,10 +17,6 @@ const DOUBLE_TEXT_PX = 32;
 const DOUBLE_FIXED_PX = 26;
 // The grid's minmax(280px,1fr) row floor.
 const PANE_FLOOR_PX = 280;
-const PHONE_TASKS = [
-  "Pay rent !!", "Plan the roadmap *", "Reply to the landlord !", "Clean the garage",
-  "File taxes !!", "Read the RFC *", "Book the dentist !", "Sort the photos", "Renew passport *",
-];
 const PHONE_PRESSES = 60;
 const PHONE_FOCUS_TIMEOUT_MS = 150_000;
 
@@ -147,13 +144,7 @@ test.describe("Text scaling at 200%", () => {
 
   test("focus clears the fixed chrome at 200% text", async ({ page }) => {
     await useLargeText(page, DOUBLE_TEXT_PX, DOUBLE_FIXED_PX);
-    await waitForAppLoad(page);
-    for (const title of ["Pay rent !!", "Plan the roadmap *", "Reply to the landlord !", "Clean the garage"]) {
-      await createTaskViaCaptureBar(page, title);
-    }
-    // Reload so the scroll to the last new card can't land after the reset to the top.
-    await page.goto("/", { waitUntil: "networkidle" });
-    await waitForAppLoad(page);
+    await loadFocusMatrix(page, 4);
     expect(await rootFontPx(page)).toBe(DOUBLE_TEXT_PX);
     await startAtMainContent(page);
 
@@ -173,10 +164,7 @@ test.describe("Focus at 150% text on a phone", () => {
   test("focus clears the wrapped topbar", async ({ page }) => {
     test.setTimeout(PHONE_FOCUS_TIMEOUT_MS);
     await useLargeText(page);
-    await waitForAppLoad(page);
-    for (const title of PHONE_TASKS) await createTaskViaCaptureBar(page, title);
-    await page.goto("/", { waitUntil: "networkidle" });
-    await waitForAppLoad(page);
+    await loadFocusMatrix(page);
     expect(await rootFontPx(page)).toBe(LARGE_TEXT_PX);
     await startAtMainContent(page);
 

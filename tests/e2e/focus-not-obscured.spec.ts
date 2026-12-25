@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { test, expect } from "./fixtures/test-fixtures";
-import { createTaskViaCaptureBar, waitForAppLoad } from "./helpers/test-helpers";
+import { loadFocusMatrix } from "./helpers/focus-matrix";
 import { findHiddenFocusStops, startAtMainContent } from "./helpers/focus-visibility";
 
 /**
@@ -16,21 +16,6 @@ const PRESSES = 60;
 const ONE_ROUTE_TIMEOUT_MS = 60_000;
 const MULTI_ROUTE_TIMEOUT_MS = 180_000;
 const SCROLLED_Y = 600;
-const TASKS = [
-  "Pay rent !!", "Plan the roadmap *", "Reply to the landlord !", "Clean the garage",
-  "File taxes !!", "Read the RFC *", "Book the dentist !", "Sort the photos", "Renew passport *",
-];
-
-/**
- * Ends on a fresh load: after a capture the matrix scrolls to the new card on a
- * later frame, and that scroll must not land in the middle of a check.
- */
-async function loadMatrixWithTasks(page: Page): Promise<void> {
-  await waitForAppLoad(page);
-  for (const title of TASKS) await createTaskViaCaptureBar(page, title);
-  await page.reload({ waitUntil: "networkidle" });
-  await waitForAppLoad(page);
-}
 
 // How far below whatever covers the top edge a parked control sits.
 const PARK_GAP_PX = 12;
@@ -117,14 +102,14 @@ test.describe("Focus not obscured", () => {
 
     test("focus never hides behind the dock, rail, or topbar", async ({ page }) => {
       test.setTimeout(ONE_ROUTE_TIMEOUT_MS);
-      await loadMatrixWithTasks(page);
+      await loadFocusMatrix(page);
 
       expect(await hiddenStopsOn(page, "/")).toEqual([]);
     });
 
     test("focus clears the rail on About and Review", async ({ page }) => {
       test.setTimeout(MULTI_ROUTE_TIMEOUT_MS);
-      await loadMatrixWithTasks(page);
+      await loadFocusMatrix(page);
 
       for (const route of ["/about", "/dashboard"]) {
         expect(await hiddenStopsOn(page, route), route).toEqual([]);
@@ -134,7 +119,7 @@ test.describe("Focus not obscured", () => {
     // The chrome is what the margins clear, so it carries none itself. The dock
     // input's margin would also wake revealCaptureInput, which stays dormant here.
     test("the topbar, rail, and dock carry no scroll margin", async ({ page }) => {
-      await loadMatrixWithTasks(page);
+      await loadFocusMatrix(page);
 
       const margins = await page.evaluate(() => {
         const topbar = document.querySelector("[data-testid='search-input']")!.closest("header")!;
@@ -158,7 +143,7 @@ test.describe("Focus not obscured", () => {
     test(`focus clears the sticky topbar at ${viewport.width}x${viewport.height}`, async ({ page }) => {
       test.setTimeout(MULTI_ROUTE_TIMEOUT_MS);
       await page.setViewportSize(viewport);
-      await loadMatrixWithTasks(page);
+      await loadFocusMatrix(page);
 
       for (const route of ["/", "/settings", "/about", "/dashboard"]) {
         expect(await hiddenStopsOn(page, route), route).toEqual([]);
@@ -170,7 +155,7 @@ test.describe("Focus not obscured", () => {
   // margin missed by 3px: a control's top edge and focus ring sat under it.
   test("the top margin covers the topbar however it wraps", async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 640 });
-    await loadMatrixWithTasks(page);
+    await loadFocusMatrix(page);
 
     const { bar, margins } = await page.evaluate(() => ({
       bar: document.querySelector("[data-testid='search-input']")!.closest("header")!.getBoundingClientRect().height,
@@ -193,7 +178,7 @@ test.describe("Focus not obscured", () => {
     for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 600 }]) {
       test(`closing a card menu leaves the page in place at ${viewport.width}px`, async ({ page }) => {
         await page.setViewportSize(viewport);
-        await loadMatrixWithTasks(page);
+        await loadFocusMatrix(page);
         const trigger = page.getByRole("button", { name: "More actions" }).nth(PARKED_CARD);
         const parkedY = await parkNearTop(page, trigger);
         await focusInPlace(trigger);
@@ -211,7 +196,7 @@ test.describe("Focus not obscured", () => {
 
     test("closing the edit drawer leaves the page in place on a phone", async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
-      await loadMatrixWithTasks(page);
+      await loadFocusMatrix(page);
       const edit = page.getByRole("button", { name: "Edit task" }).nth(PARKED_CARD);
       const parkedY = await parkNearTop(page, edit);
       await focusInPlace(edit);
@@ -233,7 +218,7 @@ test.describe("Focus not obscured", () => {
   test("focus stays visible inside a small pinned stage", async ({ page }) => {
     test.setTimeout(ONE_ROUTE_TIMEOUT_MS);
     await page.setViewportSize({ width: 1024, height: 700 });
-    await loadMatrixWithTasks(page);
+    await loadFocusMatrix(page);
     await expect(page.locator("main")).toHaveCSS("overflow-y", "hidden");
 
     expect(await hiddenStopsOn(page, "/")).toEqual([]);
