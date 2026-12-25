@@ -1,7 +1,7 @@
 name: CI
 
-# Benchmark only. This branch is never merged: it times model-check, browser
-# install, and Playwright worker variants side by side on GitHub's runners.
+# Benchmark only. This branch is never merged: it times Playwright worker
+# counts side by side on GitHub's runners and records each runner's CPU.
 on:
   pull_request:
 
@@ -13,133 +13,30 @@ permissions:
   contents: read
 
 jobs:
-  bench-models:
-    name: bench models (${{ matrix.label }} x${{ matrix.jobs }} run ${{ matrix.run }})
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { label: all, jobs: 1, run: 1, models: "" }
-          - { label: all, jobs: 1, run: 2, models: "" }
-          - { label: all, jobs: 1, run: 3, models: "" }
-          - { label: all, jobs: 2, run: 1, models: "" }
-          - { label: all, jobs: 2, run: 2, models: "" }
-          - { label: all, jobs: 2, run: 3, models: "" }
-          - { label: convergence, jobs: 1, run: 1, models: "docs/formal/sync-convergence" }
-          - { label: convergence, jobs: 2, run: 1, models: "docs/formal/sync-convergence" }
-          - { label: convergence, jobs: 2, run: 2, models: "docs/formal/sync-convergence" }
-          - { label: convergence, jobs: 3, run: 1, models: "docs/formal/sync-convergence" }
-          - { label: convergence, jobs: 4, run: 1, models: "docs/formal/sync-convergence" }
-          - { label: convergence, jobs: 4, run: 2, models: "docs/formal/sync-convergence" }
-          - { label: other-five, jobs: 1, run: 1, models: "docs/diagrams/reminder-model docs/diagrams/task-lifecycle-model docs/formal/retry-budget docs/formal/sync-session docs/formal/task-tombstones" }
-          - { label: other-five, jobs: 2, run: 1, models: "docs/diagrams/reminder-model docs/diagrams/task-lifecycle-model docs/formal/retry-budget docs/formal/sync-session docs/formal/task-tombstones" }
-          - { label: other-five, jobs: 2, run: 2, models: "docs/diagrams/reminder-model docs/diagrams/task-lifecycle-model docs/formal/retry-budget docs/formal/sync-session docs/formal/task-tombstones" }
-          - { label: tombstones, jobs: 2, run: 1, models: "docs/formal/task-tombstones" }
-          - { label: tombstones, jobs: 4, run: 1, models: "docs/formal/task-tombstones" }
-          - { label: small-four, jobs: 2, run: 1, models: "docs/diagrams/reminder-model docs/diagrams/task-lifecycle-model docs/formal/retry-budget docs/formal/sync-session" }
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 1
-          persist-credentials: false
-      - name: Show the runner's CPU and memory
-        run: |
-          nproc
-          lscpu | grep -E 'Model name|Thread|Core|Socket|MHz' || true
-          free -m
-      - name: Model-check
-        env:
-          MODEL_CONFIG_JOBS: ${{ matrix.jobs }}
-          MODELS: ${{ matrix.models }}
-        run: |
-          start=$(date +%s)
-          # shellcheck disable=SC2086
-          bash scripts/check-models.sh $MODELS
-          echo "BENCH models seconds=$(( $(date +%s) - start ))"
-
-  bench-install:
-    name: bench install (${{ matrix.label }} run ${{ matrix.run }})
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { label: baseline, mirror: ubuntu, unsafe: "no", run: 1 }
-          - { label: baseline, mirror: ubuntu, unsafe: "no", run: 2 }
-          - { label: baseline, mirror: ubuntu, unsafe: "no", run: 3 }
-          - { label: unsafe-io, mirror: ubuntu, unsafe: "yes", run: 1 }
-          - { label: unsafe-io, mirror: ubuntu, unsafe: "yes", run: 2 }
-          - { label: unsafe-io, mirror: ubuntu, unsafe: "yes", run: 3 }
-          - { label: azure, mirror: azure, unsafe: "no", run: 1 }
-          - { label: azure, mirror: azure, unsafe: "no", run: 2 }
-          - { label: azure-unsafe-io, mirror: azure, unsafe: "yes", run: 1 }
-          - { label: azure-unsafe-io, mirror: azure, unsafe: "yes", run: 2 }
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 1
-          persist-credentials: false
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-        with:
-          bun-version: 1.5.0
-      - name: Prefer IPv4 for npm registry
-        run: echo 'precedence ::ffff:0:0/96 100' | sudo tee -a /etc/gai.conf
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-      - name: Show the image's apt sources
-        run: |
-          echo "ImageVersion=$ImageVersion"
-          cat /etc/apt/apt-mirrors.txt 2>/dev/null || echo "no apt-mirrors.txt"
-          cat /etc/apt/sources.list.d/ubuntu.sources 2>/dev/null || true
-          apt-config dump Acquire::Retries Acquire::http::Timeout Acquire::https::Timeout || true
-          ls /etc/apt/apt.conf.d/ /etc/dpkg/dpkg.cfg.d/ || true
-      - name: Point apt at the Ubuntu archive
-        if: matrix.mirror == 'ubuntu'
-        run: |
-          sudo find /etc/apt -type f \( -name '*.list' -o -name '*.sources' -o -name '*mirrors*.txt' \) \
-            -exec sed -i 's/azure.archive.ubuntu.com/archive.ubuntu.com/g' {} +
-          printf '%s\n' 'Acquire::ForceIPv4 "true";' 'Acquire::Retries "3";' \
-            'Acquire::http::Timeout "30";' 'Acquire::https::Timeout "30";' \
-            | sudo tee /etc/apt/apt.conf.d/80-playwright-network
-      - name: Skip dpkg's fsync
-        if: matrix.unsafe == 'yes'
-        run: echo 'force-unsafe-io' | sudo tee /etc/dpkg/dpkg.cfg.d/force-unsafe-io
-      - name: Install webkit
-        run: |
-          start=$(date +%s)
-          bunx playwright install --with-deps webkit
-          echo "BENCH install seconds=$(( $(date +%s) - start ))"
-      - name: Check that webkit starts
-        run: |
-          cat > "$RUNNER_TEMP/launch.cjs" <<'EOF'
-          const { webkit } = require(process.cwd() + "/node_modules/playwright");
-          (async () => {
-            const browser = await webkit.launch();
-            const page = await browser.newPage();
-            await page.setContent("<title>ok</title>");
-            console.log("webkit launched:", await page.title(), browser.version());
-            await browser.close();
-          })();
-          EOF
-          node "$RUNNER_TEMP/launch.cjs"
-
   bench-workers:
-    name: bench workers (webkit 1/5 x${{ matrix.workers }} run ${{ matrix.run }})
+    name: bench workers (${{ matrix.browser }} 1/${{ matrix.of }} x${{ matrix.workers }} run ${{ matrix.run }})
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { workers: 2, run: 1 }
-          - { workers: 2, run: 2 }
-          - { workers: 3, run: 1 }
-          - { workers: 3, run: 2 }
-          - { workers: 4, run: 1 }
-          - { workers: 4, run: 2 }
+          - { browser: webkit, of: 5, workers: 2, run: 1 }
+          - { browser: webkit, of: 5, workers: 2, run: 2 }
+          - { browser: webkit, of: 5, workers: 2, run: 3 }
+          - { browser: webkit, of: 5, workers: 2, run: 4 }
+          - { browser: webkit, of: 5, workers: 3, run: 1 }
+          - { browser: webkit, of: 5, workers: 3, run: 2 }
+          - { browser: webkit, of: 5, workers: 3, run: 3 }
+          - { browser: webkit, of: 5, workers: 3, run: 4 }
+          - { browser: firefox, of: 4, workers: 2, run: 1 }
+          - { browser: firefox, of: 4, workers: 2, run: 2 }
+          - { browser: firefox, of: 4, workers: 3, run: 1 }
+          - { browser: firefox, of: 4, workers: 3, run: 2 }
+          - { browser: chromium, of: 2, workers: 2, run: 1 }
+          - { browser: chromium, of: 2, workers: 2, run: 2 }
+          - { browser: chromium, of: 2, workers: 3, run: 1 }
+          - { browser: chromium, of: 2, workers: 3, run: 2 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -159,21 +56,24 @@ jobs:
             bun run build:e2e || status=$?
             echo "$status" > "$RUNNER_TEMP/build-e2e.status"
           ) > "$RUNNER_TEMP/build-e2e.log" 2>&1 &
-      - name: Install webkit
+      - name: Install ${{ matrix.browser }}
         uses: ./.github/actions/install-playwright
         with:
-          browser: webkit
+          browser: ${{ matrix.browser }}
       - name: Wait for the production export build
         timeout-minutes: 10
         run: |
           until [ -s "$RUNNER_TEMP/build-e2e.status" ]; do sleep 1; done
           tail -n 5 "$RUNNER_TEMP/build-e2e.log"
           exit "$(cat "$RUNNER_TEMP/build-e2e.status")"
-      - name: Run webkit shard 1 of 5
+      - name: Run the first shard
         env:
           CI: true
+          BROWSER: ${{ matrix.browser }}
+          OF: ${{ matrix.of }}
           WORKERS: ${{ matrix.workers }}
         run: |
+          echo "BENCH cpu=$(lscpu | sed -n 's/^Model name: *//p')"
           start=$(date +%s)
-          bun run test:e2e:export -- --project=webkit --shard=1/5 --workers="$WORKERS"
+          bun run test:e2e:export -- --project="$BROWSER" --shard="1/$OF" --workers="$WORKERS"
           echo "BENCH workers seconds=$(( $(date +%s) - start ))"
