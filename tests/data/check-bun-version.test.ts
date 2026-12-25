@@ -12,9 +12,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import {
+  bunVersionFilePin,
   checkBunVersion,
   main,
   pinnedBunVersion,
+  repoBunPin,
   restoreLockfile,
   runningBunVersion,
 } from "../../scripts/check-bun-version.cjs";
@@ -31,6 +33,32 @@ describe("pinnedBunVersion", () => {
   it("rejects a missing or ranged packageManager pin", () => {
     expect(() => pinnedBunVersion("{}")).toThrow(/packageManager/);
     expect(() => pinnedBunVersion('{"packageManager":"bun@1.4"}')).toThrow(/packageManager/);
+  });
+});
+
+describe("bunVersionFilePin", () => {
+  it("reads the exact Bun pin from .bun-version", () => {
+    expect(bunVersionFilePin("1.4.4\n")).toBe("1.4.4");
+  });
+
+  it("rejects a missing or ranged .bun-version pin", () => {
+    expect(() => bunVersionFilePin("")).toThrow(/\.bun-version/);
+    expect(() => bunVersionFilePin("1.4")).toThrow(/\.bun-version/);
+  });
+});
+
+describe("repoBunPin", () => {
+  it("returns the shared pin from this checkout", () => {
+    expect(repoBunPin(repoRoot)).toBe(readFileSync(join(repoRoot, ".bun-version"), "utf8").trim());
+  });
+
+  it("fails when .bun-version and packageManager disagree and names both pins", () => {
+    const dir = mkdtempSync(join(tmpdir(), "gsd-bun-drift-"));
+    writeFileSync(join(dir, ".bun-version"), "1.4.4\n");
+    writeFileSync(join(dir, "package.json"), '{"packageManager":"bun@1.5.0"}\n');
+
+    expect(() => repoBunPin(dir)).toThrow(/1\.4\.4/);
+    expect(() => repoBunPin(dir)).toThrow(/1\.5\.0/);
   });
 });
 
@@ -51,9 +79,10 @@ describe("checkBunVersion", () => {
 });
 
 describe("repository Bun pin", () => {
+  const bunVersionFile = readFileSync(join(repoRoot, ".bun-version"), "utf8").trim();
+
   it("keeps .bun-version equal to package.json packageManager", () => {
     const pinned = pinnedBunVersion(readFileSync(join(repoRoot, "package.json"), "utf8"));
-    const bunVersionFile = readFileSync(join(repoRoot, ".bun-version"), "utf8").trim();
 
     expect(bunVersionFile).toBe(pinned);
   });
@@ -66,14 +95,44 @@ describe("repository Bun pin", () => {
     expect(pkg.scripts?.preinstall).toBe("bun scripts/check-bun-version.cjs");
   });
 
-  it("copies the pin check into the Docker builder before bun install", () => {
+  it("copies the pin check and .bun-version into the Docker builder before bun install", () => {
     const dockerfile = readFileSync(join(repoRoot, "docker/Dockerfile"), "utf8");
-    const copyIndex = dockerfile.indexOf("COPY scripts/check-bun-version.cjs scripts/check-bun-version.cjs");
+    const copyCheck = dockerfile.indexOf("COPY scripts/check-bun-version.cjs scripts/check-bun-version.cjs");
+    const copyPin = dockerfile.search(/^COPY .*\.bun-version/m);
     const installIndex = dockerfile.indexOf("bun install --frozen-lockfile");
 
-    expect(copyIndex).toBeGreaterThan(-1);
+    expect(copyCheck).toBeGreaterThan(-1);
+    expect(copyPin).toBeGreaterThan(-1);
     expect(installIndex).toBeGreaterThan(-1);
-    expect(copyIndex).toBeLessThan(installIndex);
+    expect(copyCheck).toBeLessThan(installIndex);
+    expect(copyPin).toBeLessThan(installIndex);
+    expect(readFileSync(join(repoRoot, ".dockerignore"), "utf8")).toMatch(/^!\.bun-version$/m);
+  });
+
+  it("makes every setup-bun step read .bun-version instead of a hardcoded pin", () => {
+    const setupFiles = [
+      ".github/actions/build-static-export/action.yml",
+      ".github/workflows/ci.yml",
+      ".github/workflows/publish-mcp-server.yml",
+      ".github/workflows/security-audit.yml",
+      ".github/workflows/sonarcloud.yml",
+    ];
+
+    for (const path of setupFiles) {
+      const file = readFileSync(join(repoRoot, path), "utf8");
+      const setups = [...file.matchAll(/uses: oven-sh\/setup-bun@[^\n]+/g)];
+      expect(setups.length, path).toBeGreaterThan(0);
+      expect(file, path).not.toMatch(/bun-version:\s*\d/);
+      expect([...file.matchAll(/bun-version-file:\s*(\S+)/g)].map(([, value]) => value), path).toEqual(
+        Array.from({ length: setups.length }, () => ".bun-version"),
+      );
+    }
+  });
+
+  it("names the .bun-version pin in the README Bun requirement", () => {
+    const readme = readFileSync(join(repoRoot, "README.md"), "utf8");
+
+    expect(readme).toContain(`[Bun](https://bun.sh/) ${bunVersionFile}`);
   });
 });
 
@@ -165,6 +224,7 @@ function writeMismatchedFixture(options: { withLockfile: boolean }) {
   const dir = mkdtempSync(join(tmpdir(), "gsd-bun-lock-"));
   mkdirSync(join(dir, "scripts"));
   copyFileSync(join(repoRoot, "scripts/check-bun-version.cjs"), join(dir, "scripts/check-bun-version.cjs"));
+  writeFileSync(join(dir, ".bun-version"), "9.9.9\n");
   writeFileSync(
     join(dir, "package.json"),
     JSON.stringify(
@@ -202,7 +262,7 @@ function writeMismatchedFixture(options: { withLockfile: boolean }) {
   );
 
   spawnSync("git", ["init"], { cwd: dir, encoding: "utf8" });
-  const tracked = ["package.json", "scripts/check-bun-version.cjs"];
+  const tracked = ["package.json", ".bun-version", "scripts/check-bun-version.cjs"];
   if (options.withLockfile) tracked.push("bun.lock");
   spawnSync("git", ["add", ...tracked], {
     cwd: dir,

@@ -43,4 +43,10 @@ describe("Docker build context", () => {
     expect(ignored).toEqual(expect.arrayContaining(["**/.env", "**/.env.*", ".*"]));
     expect(ignored).not.toContain("**/.*");
   });
+
+  it("should_keep_the_bun_pin_file_in_the_docker_build_context", () => {
+    const ignored = dockerIgnoreEntries();
+
+    expect(ignored).toContain("!.bun-version");
+  });
 });

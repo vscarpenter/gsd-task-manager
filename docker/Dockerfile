@@ -24,7 +24,7 @@ COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
 WORKDIR /app
 
 # Copy dependency manifests first for layer caching
-COPY package.json bun.lock ./
+COPY package.json bun.lock .bun-version ./
 COPY packages/mcp-server/package.json packages/mcp-server/
 # preinstall rejects a Bun that misses the pin and restores bun.lock.
 COPY scripts/check-bun-version.cjs scripts/check-bun-version.cjs

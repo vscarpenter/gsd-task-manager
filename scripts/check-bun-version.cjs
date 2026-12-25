@@ -6,6 +6,8 @@ const { resolve } = require("node:path");
 
 const EXACT_BUN_PIN = /^bun@(\d+\.\d+\.\d+)$/;
 
+const EXACT_BUN_VERSION = /^(\d+\.\d+\.\d+)$/;
+
 /**
  * Read the exact Bun version this repo pins in package.json.
  *
@@ -22,6 +24,41 @@ function pinnedBunVersion(packageJsonText) {
     );
   }
   return match[1];
+}
+
+/**
+ * Read the exact Bun version in .bun-version, the pin CI and local installs share.
+ *
+ * @param {string} bunVersionText
+ * @returns {string}
+ */
+function bunVersionFilePin(bunVersionText) {
+  const match = EXACT_BUN_VERSION.exec(bunVersionText.trim());
+  if (!match) {
+    throw new Error(
+      '.bun-version must be an exact pin like "1.4.4". ' +
+        "Set that file to the Bun version CI installs, then retry."
+    );
+  }
+  return match[1];
+}
+
+/**
+ * The repo pin: .bun-version, which must match package.json packageManager.
+ *
+ * @param {string} root
+ * @returns {string}
+ */
+function repoBunPin(root) {
+  const filePin = bunVersionFilePin(readFileSync(resolve(root, ".bun-version"), "utf8"));
+  const packagePin = pinnedBunVersion(readFileSync(resolve(root, "package.json"), "utf8"));
+  if (filePin !== packagePin) {
+    throw new Error(
+      `.bun-version pins Bun ${filePin}, and package.json packageManager pins bun@${packagePin}. ` +
+        "Set both to the same exact version, then retry."
+    );
+  }
+  return filePin;
 }
 
 /**
@@ -78,7 +115,7 @@ function runningBunVersion() {
 
 function main() {
   const root = resolve(__dirname, "..");
-  const pinned = pinnedBunVersion(readFileSync(resolve(root, "package.json"), "utf8"));
+  const pinned = repoBunPin(root);
   const running = runningBunVersion();
   const problems = checkBunVersion({ pinned, running });
   for (const problem of problems) console.error(problem);
@@ -98,9 +135,11 @@ if (require.main === module) {
 }
 
 module.exports = {
+  bunVersionFilePin,
   checkBunVersion,
   main,
   pinnedBunVersion,
+  repoBunPin,
   restoreLockfile,
   runningBunVersion,
 };

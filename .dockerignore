@@ -55,4 +55,6 @@ sonar-project.properties
 # Every root dot-entry: agent and tool folders (.kiro/, .claude/, .codex/, and
 # whatever comes next), .mcp.json, and .next-cache/. The build needs none of
 # them. Root only: `public/.well-known/` must stay in the context.
+# `.bun-version` is the Bun pin the preinstall check reads.
 .*
+!.bun-version

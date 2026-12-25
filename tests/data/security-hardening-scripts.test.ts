@@ -425,14 +425,16 @@ describe('security hardening scripts and workflows', () => {
       '.github/workflows/sonarcloud.yml',
     ].map(readRepoFile);
 
-    expect(rootPackage.packageManager).toBe('bun@1.5.0');
+    const bunVersionFile = readRepoFile('.bun-version').trim();
+    expect(rootPackage.packageManager).toBe(`bun@${bunVersionFile}`);
     expect(rootPackage.scripts.audit).toBe('bun audit --audit-level=high');
     for (const file of bunSetupFiles) {
-      // Every pin, not just one: ci.yml has six, and a missed one runs a job
-      // on a different Bun than the rest.
-      const pins = [...file.matchAll(/bun-version: (\S+)/g)].map(([, version]) => version);
-      expect(pins.length).toBeGreaterThan(0);
-      expect([...new Set(pins)]).toEqual(['1.5.0']);
+      // Every setup-bun step, not just one: ci.yml has seven, and a missed
+      // one would install a different Bun than the rest.
+      const setups = [...file.matchAll(/uses: oven-sh\/setup-bun@/g)];
+      const pins = [...file.matchAll(/bun-version-file: (\S+)/g)].map(([, version]) => version);
+      expect(setups.length).toBeGreaterThan(0);
+      expect(pins).toEqual(Array.from({ length: setups.length }, () => '.bun-version'));
     }
   });
 
