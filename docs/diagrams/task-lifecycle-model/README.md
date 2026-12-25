@@ -94,4 +94,4 @@ This section records the contract of the source files here: `check.sh`, `TaskLif
 
 ### Verification
 
-- Run: `bash docs/diagrams/task-lifecycle-model/check.sh`. CI's `models` job runs it through `scripts/check-models.sh`, and the required `test` check fails unless that job passed.
+- Run: `bash docs/diagrams/task-lifecycle-model/check.sh`. One of CI's two `models` jobs runs it through `scripts/check-models.sh`, and the required `test` check fails unless both passed.

@@ -54,6 +54,20 @@ describe("the required test check", () => {
     expect(run.status).toBe(status);
   });
 
+  // The slowest model takes as long as the others together, so it gets a
+  // runner to itself. Both runs name that one directory, so no model can
+  // land in neither run or in both.
+  it("should_split_the_models_into_two_runs_that_cover_every_model_once", () => {
+    const models = workflowJob(CI, "models");
+    const picks = [...models.matchAll(/^ {10}- \{ name: [a-z -]+, pick: (--[a-z]+) \}$/gm)].map((match) => match[1]);
+
+    expect(picks.sort()).toEqual(["--except", "--only"]);
+    expect(models).toContain("PICK: ${{ matrix.pick }}");
+    expect(models).toMatch(/^ {8}run: bash scripts\/check-models\.sh "\$PICK" docs\/formal\/sync-convergence$/m);
+    // One run failing must not cancel the other: both results are wanted.
+    expect(models).toMatch(/^ {6}fail-fast: false$/m);
+  });
+
   // The shard total comes from the list's length, so a gap or a list that
   // starts at 2 would leave a shard's files unrun.
   it("should_split_vitest_into_a_complete_set_of_shards", () => {
