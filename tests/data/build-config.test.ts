@@ -12,6 +12,7 @@ import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { describe, expect, it } from "vitest";
+import { workflowJob } from "./workflow-job";
 
 const requireFromRepo = createRequire(resolve(process.cwd(), "package.json"));
 
@@ -24,14 +25,6 @@ interface PackageJson {
 
 const SETUP_NODE_22 =
   /uses: actions\/setup-node@[0-9a-f]{40} # v7\n\s+with:\n\s+node-version: '22'\n/;
-
-function workflowJob(workflow: string, job: string): string {
-  const start = workflow.indexOf(`\n  ${job}:\n`);
-  if (start === -1) return "";
-  const body = workflow.slice(start + 1);
-  const next = body.slice(1).search(/\n {2}[a-z][\w-]*:\n/);
-  return next === -1 ? body : body.slice(0, next + 1);
-}
 
 /** One named Dockerfile stage: what follows its `FROM `, up to the next FROM. */
 function dockerfileStage(dockerfile: string, name: string): string {
