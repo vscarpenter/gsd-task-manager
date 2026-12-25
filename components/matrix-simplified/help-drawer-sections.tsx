@@ -1,6 +1,6 @@
 import { quadrantByRdKey } from "@/lib/quadrants";
 import { ROUTES } from "@/lib/routes";
-import { HelpLink, Para, QuadrantLine, Section, ShortcutRow, SyntaxRow, bodyStyle, codeStyle } from "./help-drawer-parts";
+import { ExternalHelpLink, HelpLink, Para, QuadrantLine, Section, ShortcutRow, SyntaxRow, bodyStyle, codeStyle } from "./help-drawer-parts";
 
 /**
  * The Field Guide's content, in the order every client's guide shares
@@ -282,6 +282,9 @@ function FeedbackSection({ onClose }: CloseProps) {
       <Para>
         More about GSD:{" "}
         <HelpLink href={ROUTES.ABOUT} onClose={onClose}>read the About page →</HelpLink>
+        . Source and issues:{" "}
+        <ExternalHelpLink href="https://github.com/vscarpenter/gsd-task-manager">GitHub</ExternalHelpLink>
+        .
       </Para>
     </Section>
   );

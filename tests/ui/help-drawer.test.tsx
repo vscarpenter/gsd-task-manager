@@ -59,6 +59,15 @@ describe("HelpDrawer", () => {
     );
   });
 
+  it("links the GitHub repository from the field guide", () => {
+    render(<HelpDrawer open onClose={vi.fn()} />);
+
+    const link = screen.getByRole("link", { name: "GitHub" });
+    expect(link).toHaveAttribute("href", "https://github.com/vscarpenter/gsd-task-manager");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  });
+
   it("keeps its header, scroll region, close control, and bottom edge inside device safe areas", () => {
     render(<HelpDrawer open onClose={vi.fn()} />);
 

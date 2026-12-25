@@ -59,6 +59,15 @@ export function HelpLink({ href, onClose, children }: { href: Route; onClose: ()
   );
 }
 
+/** An external link that leaves the current tab in place. */
+export function ExternalHelpLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" style={linkStyle}>
+      {children}
+    </a>
+  );
+}
+
 export function QuadrantLine({ rdKey, title, hint }: { rdKey: "q1" | "q2" | "q3" | "q4"; title: string; hint: string }) {
   return (
     <div
