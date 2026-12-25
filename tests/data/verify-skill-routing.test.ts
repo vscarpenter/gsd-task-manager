@@ -58,14 +58,26 @@ describe("verify skill routing", () => {
 });
 
 describe("verify skill mirrors", () => {
-  it("keeps a .agents copy of a verify skill identical to the .claude description", () => {
+  // .agents copies are optional, and a copy's body can differ (local script
+  // paths). The description is the routing contract, so that is what must match.
+  it("matches .claude descriptions for the verify skills that have a .agents copy", () => {
     const names = ["verify", ...verifyStarSkillDirs(claudeSkills)];
+    const mirrored: string[] = [];
+    const unmirrored: string[] = [];
+
     for (const name of names) {
       const agentsSkill = join(agentsSkills, name, "SKILL.md");
-      if (!existsSync(agentsSkill)) continue;
+      if (!existsSync(agentsSkill)) {
+        unmirrored.push(name);
+        continue;
+      }
+      mirrored.push(name);
       const claudeSkill = join(claudeSkills, name, "SKILL.md");
       expect(existsSync(claudeSkill), `${name} exists in .agents but not .claude`).toBe(true);
-      expect(skillDescription(read(agentsSkill))).toBe(skillDescription(read(claudeSkill)));
+      expect(skillDescription(read(agentsSkill)), name).toBe(skillDescription(read(claudeSkill)));
     }
+
+    expect(mirrored).toEqual(["verify-frontend-change"]);
+    expect(unmirrored).toEqual(names.filter((name) => name !== "verify-frontend-change"));
   });
 });
