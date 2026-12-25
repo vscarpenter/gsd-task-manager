@@ -284,10 +284,18 @@ jobs:
       - name: Boot production export under strict CSP
         if: matrix.browser == 'chromium' && matrix.shard == matrix.of
         run: bun run test:csp
+      # Playwright deals each shard the same count of tests, in spec order. The
+      # focus specs near the front run far longer than the rest, so an equal
+      # count left the first WebKit shard about a minute behind its siblings.
+      # The weights size WebKit's shards instead: one number per shard, in order.
+      # The second shard is the smallest because it takes the focus specs.
+      # Playwright's docs don't list this variable. If an upgrade drops it, the
+      # shards are equal again and still run every test.
       - name: Run end-to-end tests against the production export in ${{ matrix.browser }}
         run: bun run test:e2e:export -- --project=${{ matrix.browser }} --shard=${{ matrix.shard }}/${{ matrix.of }}
         env:
           CI: true
+          PWTEST_SHARD_WEIGHTS: ${{ matrix.browser == 'webkit' && '4:3:6:5:6' || '' }}
       - name: Upload Playwright report
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7

@@ -142,6 +142,41 @@ describe("Playwright quality gates", () => {
     expect(shardJob).toContain("--shard=${{ matrix.shard }}/${{ matrix.of }}");
   });
 
+  // Playwright deals each shard the same count of tests, in spec order. The
+  // focus specs near the front run far longer than the rest, so an equal count
+  // left the first WebKit shard about a minute behind its siblings.
+  it("should_weight_webkits_shards_with_one_number_per_shard", () => {
+    const shardJob = workflowJob(readFileSync(".github/workflows/ci.yml", "utf8"), "e2e-shard");
+    const [, browser = "", weights = ""] =
+      shardJob.match(/PWTEST_SHARD_WEIGHTS: \$\{\{ matrix\.browser == '(\w+)' && '([^']*)' \|\| '' \}\}/) ?? [];
+    const total = Number(shardJob.match(/browser: webkit, shard: 1, of: (\d+)/)?.[1]);
+
+    expect(browser).toBe("webkit");
+    // Playwright stops a shard whose weights don't number its total, and a
+    // zero would leave a shard with no tests to run.
+    expect(weights).toMatch(/^[1-9]\d*(?::[1-9]\d*)*$/);
+    expect(weights.split(":")).toHaveLength(total);
+  });
+
+  // Playwright's docs don't list this variable. If an upgrade drops it, every
+  // shard goes back to an equal count, and this test says so before CI slows.
+  it("should_have_playwright_size_a_shard_by_its_weight", () => {
+    const listed = (weights: string): number => {
+      const run = spawnSync("bun", ["run", "test:e2e:export", "--", "--project=chromium", "--shard=1/2", "--list"], {
+        encoding: "utf8",
+        env: { ...process.env, PWTEST_SHARD_WEIGHTS: weights },
+        timeout: 60_000,
+      });
+
+      return Number(run.stdout.match(/^Total: (\d+) tests? in /m)?.[1]);
+    };
+    const equalShare = listed("");
+
+    expect(equalShare).toBeGreaterThan(1);
+    // 1:3 gives the first of two shards a quarter of the tests, half its equal share.
+    expect(listed("1:3")).toBeLessThanOrEqual(Math.ceil(equalShare / 2));
+  });
+
   // The PWA and CSP checks cover the whole export, so one shard per browser runs them.
   it("should_run_the_whole_export_checks_once_per_browser", () => {
     const shardJob = workflowJob(readFileSync(".github/workflows/ci.yml", "utf8"), "e2e-shard");
