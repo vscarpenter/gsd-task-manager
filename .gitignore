@@ -97,6 +97,8 @@ gitleaks-report.json
 
 # Test coverage
 coverage/
+# Vitest shard reports (the blob reporter CI uses)
+.vitest/
 
 # IDE settings
 .vscode/
