@@ -27,7 +27,7 @@ The harm when it breaks: an edit you made shows on one device and never reaches 
 bash docs/formal/sync-convergence/check.sh
 ```
 
-It runs every config through `bash scripts/tlc.sh`, which pins and hash-checks TLC 1.7.4 on Java 21. It prints one line per config and exits 0 only when every result matches its expected outcome. The full run takes about two minutes. Name configs to run only those, such as `bash docs/formal/sync-convergence/check.sh SyncConvergence FindingPushRace`. The last lines print the folder that holds TLC's output for each config, counterexamples included.
+It runs every config through `bash scripts/tlc.sh`, which pins and hash-checks TLC 1.7.4 on Java 21. It prints one line per config and exits 0 only when every result matches its expected outcome. The full run checks two configs at a time and takes about a minute. Name configs to run only those, such as `bash docs/formal/sync-convergence/check.sh SyncConvergence FindingPushRace`. The last lines print the folder that holds TLC's output for each config, counterexamples included.
 
 Expected result at the sync commit:
 
