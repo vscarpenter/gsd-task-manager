@@ -11,6 +11,9 @@ out="$(mktemp -d "${TMPDIR:-/tmp}/gsd-models.XXXXXX")" || exit 1
 trap 'rm -rf "$out"' EXIT
 
 models="$(find docs -name '*.tla' ! -name '*_TTrace_*' -exec dirname {} \; | sort -u)"
+if [ "$#" -gt 0 ]; then
+  models="$*"
+fi
 if [ -z "$models" ]; then
   echo "check-models.sh: found no .tla model under docs/" >&2
   exit 1

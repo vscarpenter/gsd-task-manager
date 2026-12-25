@@ -1,13 +1,10 @@
 name: CI
 
+# Benchmark only. This branch is never merged: it times model-check, browser
+# install, and Playwright worker variants side by side on GitHub's runners.
 on:
   pull_request:
-  push:
-    branches: [main]
 
-# In-flight CI runs on the same ref get cancelled when a new push arrives.
-# Saves CI minutes; safe because CI is a pure gate (no side effects).
-# Deploy workflows do the opposite: cancel-in-progress: false.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -16,117 +13,70 @@ permissions:
   contents: read
 
 jobs:
-  typecheck:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 1
-          persist-credentials: false
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-        with:
-          bun-version: 1.5.0
-      - name: Prefer IPv4 for npm registry
-        run: echo 'precedence ::ffff:0:0/96 100' | sudo tee -a /etc/gai.conf
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-      - name: Typecheck
-        run: bun typecheck
-      - name: Typecheck tests
-        run: bun run typecheck:tests
-
-  lint:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 1
-          persist-credentials: false
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-        with:
-          bun-version: 1.5.0
-      - name: Prefer IPv4 for npm registry
-        run: echo 'precedence ::ffff:0:0/96 100' | sudo tee -a /etc/gai.conf
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-      - name: Lint
-        run: bun lint
-      - name: Enforce code-shape baseline
-        run: bun run quality:shape
-      - name: Check for unused files and dependencies
-        run: bun run knip
-
-  # Vitest spends most of its time building a jsdom and importing modules for
-  # each test file, so the suite splits evenly across runners. Each shard saves
-  # a blob report, and the test job below merges them.
-  unit-shard:
-    name: unit shard (${{ matrix.shard }}/${{ strategy.job-total }})
+  bench-models:
+    name: bench models (${{ matrix.label }} x${{ matrix.jobs }} run ${{ matrix.run }})
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        # Count up from 1 with no gaps: the list's length is the shard total.
-        shard: [1, 2, 3]
+        include:
+          - { label: all, jobs: 1, run: 1, models: "" }
+          - { label: all, jobs: 1, run: 2, models: "" }
+          - { label: all, jobs: 1, run: 3, models: "" }
+          - { label: all, jobs: 2, run: 1, models: "" }
+          - { label: all, jobs: 2, run: 2, models: "" }
+          - { label: all, jobs: 2, run: 3, models: "" }
+          - { label: convergence, jobs: 1, run: 1, models: "docs/formal/sync-convergence" }
+          - { label: convergence, jobs: 2, run: 1, models: "docs/formal/sync-convergence" }
+          - { label: convergence, jobs: 2, run: 2, models: "docs/formal/sync-convergence" }
+          - { label: convergence, jobs: 3, run: 1, models: "docs/formal/sync-convergence" }
+          - { label: convergence, jobs: 4, run: 1, models: "docs/formal/sync-convergence" }
+          - { label: convergence, jobs: 4, run: 2, models: "docs/formal/sync-convergence" }
+          - { label: other-five, jobs: 1, run: 1, models: "docs/diagrams/reminder-model docs/diagrams/task-lifecycle-model docs/formal/retry-budget docs/formal/sync-session docs/formal/task-tombstones" }
+          - { label: other-five, jobs: 2, run: 1, models: "docs/diagrams/reminder-model docs/diagrams/task-lifecycle-model docs/formal/retry-budget docs/formal/sync-session docs/formal/task-tombstones" }
+          - { label: other-five, jobs: 2, run: 2, models: "docs/diagrams/reminder-model docs/diagrams/task-lifecycle-model docs/formal/retry-budget docs/formal/sync-session docs/formal/task-tombstones" }
+          - { label: tombstones, jobs: 2, run: 1, models: "docs/formal/task-tombstones" }
+          - { label: tombstones, jobs: 4, run: 1, models: "docs/formal/task-tombstones" }
+          - { label: small-four, jobs: 2, run: 1, models: "docs/diagrams/reminder-model docs/diagrams/task-lifecycle-model docs/formal/retry-budget docs/formal/sync-session" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 1
           persist-credentials: false
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-        with:
-          bun-version: 1.5.0
-      # `bun run` executes Vitest on Node; pin the floor line instead of the image default.
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
-        with:
-          node-version: '22'
-      - name: Prefer IPv4 for npm registry
-        run: echo 'precedence ::ffff:0:0/96 100' | sudo tee -a /etc/gai.conf
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-      # The coverage thresholds describe the whole suite. A shard covers only its
-      # own files, so the test job enforces them on the merged report instead.
-      - name: Test
-        run: >-
-          bun run test -- --coverage --shard=${{ matrix.shard }}/${{ strategy.job-total }}
-          --reporter=default --reporter=github-actions --reporter=blob
-          --coverage.reporter=text-summary
-          --coverage.thresholds.statements=0 --coverage.thresholds.branches=0
-          --coverage.thresholds.functions=0 --coverage.thresholds.lines=0
+      - name: Show the runner's CPU and memory
+        run: |
+          nproc
+          lscpu | grep -E 'Model name|Thread|Core|Socket|MHz' || true
+          free -m
+      - name: Model-check
         env:
-          CI: true
-      - name: Upload shard report
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
-        with:
-          name: unit-blob-${{ matrix.shard }}
-          path: .vitest/blob/
-          include-hidden-files: true
-          if-no-files-found: error
-          retention-days: 1
+          MODEL_CONFIG_JOBS: ${{ matrix.jobs }}
+          MODELS: ${{ matrix.models }}
+        run: |
+          start=$(date +%s)
+          # shellcheck disable=SC2086
+          bash scripts/check-models.sh $MODELS
+          echo "BENCH models seconds=$(( $(date +%s) - start ))"
 
-  # In their own job so the models run beside the unit tests, not after them.
-  models:
+  bench-install:
+    name: bench install (${{ matrix.label }} run ${{ matrix.run }})
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 1
-          persist-credentials: false
-      - name: Model-check the TLA+ specs
-        run: bash scripts/check-models.sh
-
-  # The main-protection ruleset requires "test". This job keeps that name and
-  # stands for the unit shards, the coverage thresholds on their merged report,
-  # and the models, so a failing test or a broken model still blocks a merge.
-  test:
-    needs: [unit-shard, models]
-    # A job skipped because a dependency failed would count as a passed required check.
-    if: ${{ always() }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { label: baseline, mirror: ubuntu, unsafe: "no", run: 1 }
+          - { label: baseline, mirror: ubuntu, unsafe: "no", run: 2 }
+          - { label: baseline, mirror: ubuntu, unsafe: "no", run: 3 }
+          - { label: unsafe-io, mirror: ubuntu, unsafe: "yes", run: 1 }
+          - { label: unsafe-io, mirror: ubuntu, unsafe: "yes", run: 2 }
+          - { label: unsafe-io, mirror: ubuntu, unsafe: "yes", run: 3 }
+          - { label: azure, mirror: azure, unsafe: "no", run: 1 }
+          - { label: azure, mirror: azure, unsafe: "no", run: 2 }
+          - { label: azure-unsafe-io, mirror: azure, unsafe: "yes", run: 1 }
+          - { label: azure-unsafe-io, mirror: azure, unsafe: "yes", run: 2 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -135,115 +85,61 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: 1.5.0
-      # `bun run` executes Vitest on Node; pin the floor line instead of the image default.
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
-        with:
-          node-version: '22'
       - name: Prefer IPv4 for npm registry
         run: echo 'precedence ::ffff:0:0/96 100' | sudo tee -a /etc/gai.conf
       - name: Install dependencies
         run: bun install --frozen-lockfile
-      - name: Enforce dependency licenses and generate SBOM
-        run: bun run license:check -- --sbom "$RUNNER_TEMP/gsd-taskmanager.cdx.json"
-      - name: Upload dependency SBOM
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
-        with:
-          name: dependency-sbom
-          path: ${{ runner.temp }}/gsd-taskmanager.cdx.json
-          retention-days: 30
-      # Checked before the merge: a merge with a shard's report missing still passes.
-      - name: Require every unit shard and the models to pass
-        env:
-          UNIT_RESULT: ${{ needs.unit-shard.result }}
-          MODELS_RESULT: ${{ needs.models.result }}
+      - name: Show the image's apt sources
         run: |
-          if [ "$UNIT_RESULT" != "success" ] || [ "$MODELS_RESULT" != "success" ]; then
-            echo "::error::The unit shards finished with '$UNIT_RESULT' and the models with '$MODELS_RESULT'. The failing job has the output."
-            exit 1
-          fi
-      - name: Download shard reports
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
-        with:
-          pattern: unit-blob-*
-          path: .vitest/blob
-          merge-multiple: true
-      - name: Merge shard reports and enforce coverage thresholds
-        run: bun run test -- --coverage --merge-reports
-        env:
-          CI: true
+          echo "ImageVersion=$ImageVersion"
+          cat /etc/apt/apt-mirrors.txt 2>/dev/null || echo "no apt-mirrors.txt"
+          cat /etc/apt/sources.list.d/ubuntu.sources 2>/dev/null || true
+          apt-config dump Acquire::Retries Acquire::http::Timeout Acquire::https::Timeout || true
+          ls /etc/apt/apt.conf.d/ /etc/dpkg/dpkg.cfg.d/ || true
+      - name: Point apt at the Ubuntu archive
+        if: matrix.mirror == 'ubuntu'
+        run: |
+          sudo find /etc/apt -type f \( -name '*.list' -o -name '*.sources' -o -name '*mirrors*.txt' \) \
+            -exec sed -i 's/azure.archive.ubuntu.com/archive.ubuntu.com/g' {} +
+          printf '%s\n' 'Acquire::ForceIPv4 "true";' 'Acquire::Retries "3";' \
+            'Acquire::http::Timeout "30";' 'Acquire::https::Timeout "30";' \
+            | sudo tee /etc/apt/apt.conf.d/80-playwright-network
+      - name: Skip dpkg's fsync
+        if: matrix.unsafe == 'yes'
+        run: echo 'force-unsafe-io' | sudo tee /etc/dpkg/dpkg.cfg.d/force-unsafe-io
+      - name: Install webkit
+        run: |
+          start=$(date +%s)
+          bunx playwright install --with-deps webkit
+          echo "BENCH install seconds=$(( $(date +%s) - start ))"
+      - name: Check that webkit starts
+        run: |
+          cat > "$RUNNER_TEMP/launch.cjs" <<'EOF'
+          const { webkit } = require(process.cwd() + "/node_modules/playwright");
+          (async () => {
+            const browser = await webkit.launch();
+            const page = await browser.newPage();
+            await page.setContent("<title>ok</title>");
+            console.log("webkit launched:", await page.title(), browser.version());
+            await browser.close();
+          })();
+          EOF
+          node "$RUNNER_TEMP/launch.cjs"
 
-  mcp-coverage:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 1
-          persist-credentials: false
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-        with:
-          bun-version: 1.5.0
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
-        with:
-          node-version: '22'
-      - name: Prefer IPv4 for npm registry
-        run: echo 'precedence ::ffff:0:0/96 100' | sudo tee -a /etc/gai.conf
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-      - name: Typecheck MCP tests
-        run: bun run --cwd packages/mcp-server typecheck:tests
-      - name: Test MCP server with coverage
-        run: bun run --cwd packages/mcp-server test:coverage
-        env:
-          CI: true
-
-  pocketbase-system:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 1
-          persist-credentials: false
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-        with:
-          bun-version: 1.5.0
-      - name: Prefer IPv4 for npm registry
-        run: echo 'precedence ::ffff:0:0/96 100' | sudo tee -a /etc/gai.conf
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-      - name: Install Chromium for browser/PocketBase boundary test
-        uses: ./.github/actions/install-playwright
-        with:
-          browser: chromium
-      - name: Run authenticated PocketBase system test
-        run: bun run test:system:pocketbase
-
-  # One runner per shard: no job runs a browser's whole suite, so the slowest
-  # browser no longer sets how long CI takes. The e2e job below turns the shards
-  # back into the three checks the ruleset requires.
-  e2e-shard:
-    name: e2e shard (${{ matrix.browser }} ${{ matrix.shard }}/${{ matrix.of }})
+  bench-workers:
+    name: bench workers (webkit 1/5 x${{ matrix.workers }} run ${{ matrix.run }})
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        # Shard counts follow each browser's suite time, so the three browsers
-        # finish together. WebKit is listed first because its shards run longest.
-        # A browser's entries must cover 1..of: a missing shard's tests never run.
         include:
-          - { browser: webkit, shard: 1, of: 5 }
-          - { browser: webkit, shard: 2, of: 5 }
-          - { browser: webkit, shard: 3, of: 5 }
-          - { browser: webkit, shard: 4, of: 5 }
-          - { browser: webkit, shard: 5, of: 5 }
-          - { browser: firefox, shard: 1, of: 4 }
-          - { browser: firefox, shard: 2, of: 4 }
-          - { browser: firefox, shard: 3, of: 4 }
-          - { browser: firefox, shard: 4, of: 4 }
-          - { browser: chromium, shard: 1, of: 2 }
-          - { browser: chromium, shard: 2, of: 2 }
+          - { workers: 2, run: 1 }
+          - { workers: 2, run: 2 }
+          - { workers: 3, run: 1 }
+          - { workers: 3, run: 2 }
+          - { workers: 4, run: 1 }
+          - { workers: 4, run: 2 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -256,9 +152,6 @@ jobs:
         run: echo 'precedence ::ffff:0:0/96 100' | sudo tee -a /etc/gai.conf
       - name: Install dependencies
         run: bun install --frozen-lockfile
-      # The build wants the CPU while the browser install waits on downloads,
-      # so the two overlap. The wait step below prints the build's log and
-      # takes its exit status.
       - name: Start the production export build
         run: |
           (
@@ -266,70 +159,21 @@ jobs:
             bun run build:e2e || status=$?
             echo "$status" > "$RUNNER_TEMP/build-e2e.status"
           ) > "$RUNNER_TEMP/build-e2e.log" 2>&1 &
-      - name: Install ${{ matrix.browser }}
+      - name: Install webkit
         uses: ./.github/actions/install-playwright
         with:
-          browser: ${{ matrix.browser }}
+          browser: webkit
       - name: Wait for the production export build
         timeout-minutes: 10
         run: |
           until [ -s "$RUNNER_TEMP/build-e2e.status" ]; do sleep 1; done
-          cat "$RUNNER_TEMP/build-e2e.log"
+          tail -n 5 "$RUNNER_TEMP/build-e2e.log"
           exit "$(cat "$RUNNER_TEMP/build-e2e.status")"
-      # These two check the whole export, so one shard per browser runs them.
-      # The last shard takes them because the first one runs the longest specs.
-      - name: Verify production PWA lifecycle in ${{ matrix.browser }}
-        if: matrix.shard == matrix.of
-        run: bun run test:pwa -- ${{ matrix.browser }}
-      - name: Boot production export under strict CSP
-        if: matrix.browser == 'chromium' && matrix.shard == matrix.of
-        run: bun run test:csp
-      - name: Run end-to-end tests against the production export in ${{ matrix.browser }}
-        run: bun run test:e2e:export -- --project=${{ matrix.browser }} --shard=${{ matrix.shard }}/${{ matrix.of }}
+      - name: Run webkit shard 1 of 5
         env:
           CI: true
-      - name: Upload Playwright report
-        if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
-        with:
-          name: playwright-report-${{ matrix.browser }}-${{ matrix.shard }}
-          path: playwright-report/
-          if-no-files-found: ignore
-          retention-days: 14
-
-  # The main-protection ruleset requires "e2e (chromium)", "e2e (firefox)" and
-  # "e2e (webkit)". This job keeps those names, so the shard counts above can
-  # change without a ruleset change. All three report the same thing: whether
-  # every shard passed. The failing shard's own job names the browser.
-  e2e:
-    needs: e2e-shard
-    # A job skipped because a shard failed would count as a passed required check.
-    if: ${{ always() }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    strategy:
-      fail-fast: false
-      matrix:
-        browser: [chromium, firefox, webkit]
-    steps:
-      - name: Require every e2e shard to pass
-        env:
-          SHARDS_RESULT: ${{ needs.e2e-shard.result }}
+          WORKERS: ${{ matrix.workers }}
         run: |
-          if [ "$SHARDS_RESULT" != "success" ]; then
-            echo "::error::The e2e shards finished with '$SHARDS_RESULT'. The failing 'e2e shard' job has the test output."
-            exit 1
-          fi
-          echo "Every e2e shard passed."
-
-  build:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 1
-          persist-credentials: false
-      - uses: ./.github/actions/build-static-export
-      - name: Enforce first-load JavaScript budget
-        run: bun run quality:bundle
+          start=$(date +%s)
+          bun run test:e2e:export -- --project=webkit --shard=1/5 --workers="$WORKERS"
+          echo "BENCH workers seconds=$(( $(date +%s) - start ))"

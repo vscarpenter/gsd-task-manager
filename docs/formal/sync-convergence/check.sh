@@ -82,7 +82,7 @@ check_config() {
 # one, and a checker on a large config holds about 1.4 GB.
 export -f check_config
 export here repo spec out_dir
-printf '%s\0' "${selected[@]}" | xargs -0 -n 1 -P 2 "$BASH" -c 'check_config "$1"' _ || true
+printf '%s\0' "${selected[@]}" | xargs -0 -n 1 -P "${MODEL_CONFIG_JOBS:-2}" "$BASH" -c 'check_config "$1"' _ || true
 
 failures=0
 ran="${#selected[@]}"

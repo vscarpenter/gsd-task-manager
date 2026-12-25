@@ -59,7 +59,7 @@ check_config() {
 # one, and a checker on a large config can hold more than a gigabyte.
 export -f check_config
 export here root out
-printf '%s\0' "${expectations[@]}" | xargs -0 -n 1 -P 2 "$BASH" -c 'check_config "$1"' _ || true
+printf '%s\0' "${expectations[@]}" | xargs -0 -n 1 -P "${MODEL_CONFIG_JOBS:-2}" "$BASH" -c 'check_config "$1"' _ || true
 
 failures=0
 for entry in "${expectations[@]}"; do
