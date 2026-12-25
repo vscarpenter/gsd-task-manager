@@ -106,17 +106,29 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  # In their own job so the models run beside the unit tests, not after them.
+  # In their own jobs so the models run beside the unit tests, not after them.
+  # sync-convergence takes as long as the other models together, so it gets a
+  # runner to itself. --except gives the second runner every other model, so a
+  # new model needs no change here.
   models:
+    name: models (${{ matrix.name }})
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: sync-convergence, pick: --only }
+          - { name: all others, pick: --except }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 1
           persist-credentials: false
       - name: Model-check the TLA+ specs
-        run: bash scripts/check-models.sh
+        env:
+          PICK: ${{ matrix.pick }}
+        run: bash scripts/check-models.sh "$PICK" docs/formal/sync-convergence
 
   # The main-protection ruleset requires "test". This job keeps that name and
   # stands for the unit shards, the coverage thresholds on their merged report,

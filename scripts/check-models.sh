@@ -2,8 +2,26 @@
 # Runs every TLA+ model under docs/. A model without a runner, or a config its
 # runner never ran, fails: a check nobody runs can't catch anything.
 #
-# Usage: bash scripts/check-models.sh
+# Usage: bash scripts/check-models.sh [--only DIR... | --except DIR...]
+#
+# With no arguments it runs every model. --only runs the named model
+# directories, and --except runs every model but those. DIR is a path from the
+# repo root, like docs/formal/sync-convergence. CI splits the models across two
+# runners this way, and the two runs together cover every model.
 set -uo pipefail
+
+usage() {
+  echo "usage: bash scripts/check-models.sh [--only DIR... | --except DIR...]" >&2
+  exit 2
+}
+
+pick="${1:-}"
+[ "$#" -eq 0 ] || shift
+case "$pick" in
+  "") ;;
+  --only | --except) [ "$#" -gt 0 ] || usage ;;
+  *) usage ;;
+esac
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root" || exit 1
@@ -14,6 +32,26 @@ models="$(find docs -name '*.tla' ! -name '*_TTrace_*' -exec dirname {} \; | sor
 if [ -z "$models" ]; then
   echo "check-models.sh: found no .tla model under docs/" >&2
   exit 1
+fi
+
+# A mistyped directory must not turn into a run that checks nothing.
+named=""
+for dir in "$@"; do
+  dir="${dir%/}"
+  if ! printf '%s\n' "$models" | grep -Fxq -- "$dir"; then
+    echo "check-models.sh: $dir holds no model" >&2
+    exit 2
+  fi
+  named="$named$dir"$'\n'
+done
+if [ "$pick" = "--only" ]; then
+  models="$(printf '%s' "$named" | sort -u)"
+elif [ "$pick" = "--except" ]; then
+  models="$(printf '%s\n' "$models" | grep -Fxv -f <(printf '%s' "$named"))"
+  if [ -z "$models" ]; then
+    echo "check-models.sh: no model left to check after --except" >&2
+    exit 1
+  fi
 fi
 
 workdir_for() {

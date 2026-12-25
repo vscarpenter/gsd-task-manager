@@ -18,9 +18,14 @@ function useScript(path: string): void {
   copyFileSync(join(REPO, path), join(root, path));
 }
 
-function checkModels(): { status: number | null; output: string } {
-  const run = spawnSync("bash", [join(root, "scripts/check-models.sh")], { encoding: "utf8" });
+function checkModels(...args: string[]): { status: number | null; output: string } {
+  const run = spawnSync("bash", [join(root, "scripts/check-models.sh"), ...args], { encoding: "utf8" });
   return { status: run.status, output: run.stdout + run.stderr };
+}
+
+function writeModel(name: string, check: string): void {
+  write(`docs/formal/${name}/${name}.tla`, "");
+  write(`docs/formal/${name}/check.sh`, check);
 }
 
 beforeEach(() => {
@@ -77,6 +82,75 @@ describe("check-models.sh", () => {
     write("docs/README.md", "");
 
     expect(checkModels().status).toBe(1);
+  });
+
+  // CI gives the slowest model its own runner with --only, and a second
+  // runner the rest with --except. Together the two runs cover every model.
+  it("checks only the models named after --only", () => {
+    writeModel("a", "echo ok\n");
+    writeModel("b", "echo broken; exit 1\n");
+
+    const result = checkModels("--only", "docs/formal/a");
+
+    expect(result.status).toBe(0);
+    expect(result.output).toContain("== docs/formal/a");
+    expect(result.output).not.toContain("docs/formal/b");
+  });
+
+  it("checks every model but the ones named after --except", () => {
+    writeModel("a", "echo ok\n");
+    writeModel("b", "echo broken; exit 1\n");
+    writeModel("c", "echo ok\n");
+
+    const result = checkModels("--except", "docs/formal/b/");
+
+    expect(result.status).toBe(0);
+    expect(result.output).toContain("== docs/formal/a");
+    expect(result.output).toContain("== docs/formal/c");
+    expect(result.output).not.toContain("docs/formal/b");
+  });
+
+  it("still fails a broken model that --only names", () => {
+    writeModel("a", "echo ok\n");
+    writeModel("b", "echo broken; exit 1\n");
+
+    const result = checkModels("--only", "docs/formal/b");
+
+    expect(result.status).toBe(1);
+    expect(result.output).toContain("docs/formal/b: check.sh failed");
+  });
+
+  // A mistyped directory must not turn into a run that checks nothing.
+  it.each([["--only"], ["--except"]])("refuses %s with a directory that holds no model", (pick) => {
+    writeModel("a", "echo ok\n");
+
+    const result = checkModels(pick, "docs/formal/typo");
+
+    expect(result.status).toBe(2);
+    expect(result.output).toContain("docs/formal/typo holds no model");
+  });
+
+  it.each([
+    [["--only"]],
+    [["--except"]],
+    [["docs/formal/a"]],
+    [["--skip", "docs/formal/a"]],
+  ])("refuses the arguments %j and prints the usage", (args) => {
+    writeModel("a", "echo ok\n");
+
+    const result = checkModels(...args);
+
+    expect(result.status).toBe(2);
+    expect(result.output).toContain("usage: bash scripts/check-models.sh [--only DIR... | --except DIR...]");
+  });
+
+  it("fails when --except leaves no model to check", () => {
+    writeModel("a", "echo ok\n");
+
+    const result = checkModels("--except", "docs/formal/a");
+
+    expect(result.status).toBe(1);
+    expect(result.output).toContain("no model left to check");
   });
 });
 
@@ -217,7 +291,7 @@ describe("CI", () => {
     const modelsJob = ci.slice(ci.indexOf("\n  models:\n"), ci.indexOf("\n  test:\n"));
     const requiredTestJob = ci.slice(ci.indexOf("\n  test:\n"), ci.indexOf("\n  mcp-coverage:\n"));
 
-    expect(modelsJob).toContain("run: bash scripts/check-models.sh");
+    expect(modelsJob).toContain("run: bash scripts/check-models.sh ");
     expect(requiredTestJob).toMatch(/^ {4}needs: \[unit-shard, models\]$/m);
     expect(requiredTestJob).toContain("MODELS_RESULT: ${{ needs.models.result }}");
     expect(requiredTestJob).toContain('[ "$MODELS_RESULT" != "success" ]');
