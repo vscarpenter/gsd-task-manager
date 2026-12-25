@@ -1,3 +1,23 @@
+# Focus walks and the What's new cue (2026-12-25)
+
+Branch `claude/focus-walk-whats-new-6rc36t`, off main at `0c6a127`. Standard tier: one e2e helper, no app code.
+
+- [x] Symptom. "focus clears the fixed chrome at 200% text" failed in Chromium on two of the four CI jobs that ran it after #839 merged, and needed a retry on a third. Each failure names one stop, 131px below where it settles.
+- [x] Cause. A first run records its What's new version when the cue's lazy code arrives, about 300ms after the matrix. `loadFocusMatrix` seeds and reloads sooner, so the reloaded page has tasks and no version. The cue then mounts during the walk and pushes the cards under the dock.
+- [x] Why it hid before. Typing the tasks into the capture bar took seconds, so the version was always on record before the reload.
+- [x] Red first. With DejaVu Sans as the default sans font, which gives CI's pixel positions, 13 of 40 local Chromium runs failed with CI's message: `Tab: Add to Do First (top 544, bottom 570)`. The cue mounted in four of 10 traced runs.
+- [x] `loadFocusMatrix` waits for the recorded version before it seeds. The reloaded page is then up to date, so the cue never mounts.
+- [x] Green. 0 of 40 fail under the same setup, and the cue mounted in none of 10 traced runs. `focus-not-obscured`, `text-scaling`, and `whats-new` pass in Chromium against the export.
+- [x] Gates: lint on the changed file, both typechecks, and the 22 e2e guard tests pass. No typecheck covers `tests/e2e`.
+
+## Resuming From Here
+
+- **Done:** one commit on the branch, pushed, PR open.
+- **Next:** CI shows Firefox and WebKit, which this container can't run.
+- **Blocked:** nothing.
+- **Found on the way, not fixed:** a returning user with unseen notes gets the cue about 300ms after the matrix, and it moves the matrix down one to three lines. That's app behavior, so I left it.
+- **Probably the same cause, not retested:** the "extra scroll in both phone cases on Chromium after seeding" noted below.
+
 # Batch the focus fixtures
 
 - [x] Measure the nine captures called out in the WebKit focus walk notes below.
