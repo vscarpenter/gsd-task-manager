@@ -3,10 +3,10 @@
  *
  * PocketBase auth tokens are stateless, so the server can only end a user's
  * sessions by rotating their token key, which ends every session at once. The
- * self-host image serves that route from `docker/pb_hooks/session_revoke.pb.js`.
- * The hosted service loads some of the repo's hooks, but not this one (it
- * answered 404 on 2026-11-12), so this device still signs out and the caller
- * says the other sessions are untouched.
+ * route is `docker/pb_hooks/session_revoke.pb.js`, in the self-host image and,
+ * since 2026-12-29, on the hosted service. A server without it answers 404, so
+ * this device still signs out and the caller says the other sessions are
+ * untouched.
  */
 
 import { disableSync } from "@/lib/sync/config";
