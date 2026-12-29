@@ -49,15 +49,16 @@ collection's auth duration, set by `docker/pb_migrations/1793562900_users_auth_t
 and the MCP server never renews the one in its config. Know the limits:
 
 - **Revoking a token.** Signing out in the browser clears that browser's copy
-  but does **not** invalidate other copies of the token. On a self-hosted
-  (Docker) server, the sync dialog's Sign out of all devices button rotates your
-  account's token key. That ends every session for your account, including the
-  copy of the token in the MCP config
-  (`docker/pb_hooks/session_revoke.pb.js`). On the hosted service that button
-  signs out only the current device, and an issued token stays valid until it
-  expires (at most 30 days). The server operator can end it sooner by rotating
-  the users collection's token secret, which signs out every user. Accounts sign in with Google, Apple, or
-  GitHub, so there is no account password to change.
+  but does **not** invalidate other copies of the token. To end those, use the
+  sync dialog's Sign out of all devices button. It rotates your account's token
+  key, which ends every session for your account, including the copy of the
+  token in the MCP config (`docker/pb_hooks/session_revoke.pb.js`). The hosted
+  service has supported this since 2026-12-29, and so does the self-hosted
+  (Docker) image. On a server without that hook, the button signs out only the
+  current device and says so, and an issued token stays valid until it expires
+  (at most 30 days). The server operator can end it sooner by rotating the
+  users collection's token secret, which signs out every user. Accounts sign in
+  with Google, Apple, or GitHub, so there is no account password to change.
 - **The setup wizard (`gsd-mcp-server --setup`) writes a token-bearing file** (`~/.gsd-mcp-setup.json`,
   mode 0600) for you to copy into the Claude Desktop config. It is deleted
   automatically the first time the MCP server starts with valid env config —
