@@ -4,7 +4,7 @@
  * delete, restore, and queue against fake-indexeddb, with nothing mocked.
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getDb } from '@/lib/db';
 import { getSyncQueue } from '@/lib/sync/queue';
 import { deleteTask } from '@/lib/tasks/crud';
@@ -19,6 +19,10 @@ beforeEach(async () => {
   await deleteTask('task-a');
 });
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 describe('undo after a delete while signed in', () => {
   it('restores the task without an error', async () => {
     await expect(restoreTask(localRow(SAVED))).resolves.toBeUndefined();
@@ -29,6 +33,8 @@ describe('undo after a delete while signed in', () => {
   });
 
   it('queues the create after the delete', async () => {
+    // Rows queued in the same millisecond have no order, and a real Undo comes later than that.
+    vi.setSystemTime(Date.now() + 1_000);
     await restoreTask(localRow(SAVED));
 
     const queued = (await getSyncQueue().getPending()).map((row) => `${row.operation}:${row.taskId}`);
