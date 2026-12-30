@@ -17,6 +17,7 @@ it("upgrades existing tasks without placing them in Saved or losing their detail
     await upgraded.open();
     expect(await upgraded.table("tasks").get(task.id)).toEqual(task);
     expect(upgraded.table("tasks").schema.indexes.map((index) => index.name)).toContain("savedAt");
+    expect(upgraded.table("syncQueue").schema.indexes.map((index) => index.name)).toContain("seq");
   } finally {
     upgraded.close();
     await Dexie.delete(name);

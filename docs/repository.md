@@ -159,7 +159,7 @@ comes from the code or a comment in the named file.
 
 - IndexedDB is the source of truth. `lib/db.ts:getDb` opens the
   `GsdTaskManager` database, and `lib/db-migrations.ts` registers versions 1 to
-  17.
+  18.
 - A task id lives in exactly one of `tasks`, `archivedTasks`, and
   `deletedTasks`. Each move runs in one Dexie transaction (`lib/archive.ts`,
   `lib/trash.ts`, `lib/tasks/crud/delete.ts`).

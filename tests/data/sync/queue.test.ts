@@ -114,6 +114,48 @@ describe('SyncQueue', () => {
         now.mockRestore();
       }
     });
+
+    it('allocates the next sequence without reading every queue payload', async () => {
+      await queue.enqueue('create', 'task-1', createMockTask({ id: 'task-1' }));
+
+      const toArray = vi.spyOn(db.syncQueue, 'toArray');
+      try {
+        await queue.enqueue('update', 'task-1', createMockTask({ id: 'task-1' }));
+        expect(toArray).not.toHaveBeenCalled();
+      } finally {
+        toArray.mockRestore();
+      }
+
+      const pending = await queue.getPending();
+      expect(pending.map((row) => row.seq)).toEqual([1, 2]);
+    });
+
+    it('assigns the next sequence after a legacy row that has no seq', async () => {
+      const frozen = Date.parse('2026-06-01T00:00:00.000Z');
+      await db.syncQueue.add({
+        id: 'legacy-row',
+        taskId: 'task-1',
+        operation: 'delete',
+        timestamp: frozen,
+        retryCount: 0,
+        payload: null,
+        status: 'pending',
+      });
+
+      const now = vi.spyOn(Date, 'now').mockReturnValue(frozen);
+      try {
+        await queue.enqueue('create', 'task-1', null);
+      } finally {
+        now.mockRestore();
+      }
+
+      const pending = await queue.getPending();
+      expect(pending.map((row) => row.id === 'legacy-row' ? 'legacy' : row.operation)).toEqual([
+        'legacy',
+        'create',
+      ]);
+      expect(pending[1]?.seq).toBe(1);
+    });
   });
 
   describe('getPendingCount', () => {

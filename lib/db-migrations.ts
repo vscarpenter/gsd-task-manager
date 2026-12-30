@@ -26,6 +26,7 @@ const DELETED_TASKS = "id, quadrant, completed, dueDate, deletedAt";
 const SMART_VIEWS = "id, name, isBuiltIn, createdAt";
 const SYNC_QUEUE = "id, taskId, operation, timestamp, retryCount";
 const SYNC_QUEUE_WITH_STATUS = `${SYNC_QUEUE}, status`;
+const SYNC_QUEUE_WITH_SEQ = `${SYNC_QUEUE_WITH_STATUS}, seq`;
 
 const STORES_V4 = { tasks: TASKS_V3, smartViews: SMART_VIEWS };
 const STORES_V5 = {
@@ -235,4 +236,12 @@ export function registerDatabaseVersions(database: Dexie): void {
   // backfill, and existing rows in tasks/archivedTasks are untouched by it.
   database.version(16).stores(STORES_V16);
   database.version(17).stores({ ...STORES_V16, tasks: `${TASKS_V8}, savedAt` });
+  // v18 indexes queue seq so enqueue can read the last sequence without loading
+  // every payload. Existing rows have no seq; IndexedDB leaves them out of the
+  // index, and getPending still treats a missing seq as 0.
+  database.version(18).stores({
+    ...STORES_V16,
+    tasks: `${TASKS_V8}, savedAt`,
+    syncQueue: SYNC_QUEUE_WITH_SEQ,
+  });
 }

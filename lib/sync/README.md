@@ -233,6 +233,7 @@ Helpers, wire mapping, queue, resurrection, and coordinator:
 - `task-mapper.ts:pbTaskRecordSchema` never rejects a record for a bad `focus_date` or `focus_rank`. `focusFromWire` turns an invalid pair into neither field.
 - `queue.ts:recordAttemptFailure` moves a row to `'failed'` at `SYNC_CONFIG.MAX_RETRIES` instead of deleting it. It truncates `lastError` to 500 characters.
 - `queue.ts:getPending` never returns a failed row. Only `failed-recovery.ts:recoverFailedSyncItem`, on a manual Retry, re-arms one.
+- `queue.ts:getPending` orders rows by timestamp, then `seq`, then id. Enqueue assigns `seq` from the indexed last row, so two rows in the same millisecond keep insertion order without loading every payload.
 - `queue.ts:isPendingSyncQueueItem` treats an undefined status as pending, for rows that predate v14.
 - `queue.ts:classifyRemoteDeletion` protects a task with any pending row. With only failed rows the verdict is `'abandon'`, and the caller moves the task to Trash.
 - `queue.ts:classifyRemoteDeletion` returns `staleRowIds` that the caller deletes in the same transaction. A dead row can never outlive the task it guarded.

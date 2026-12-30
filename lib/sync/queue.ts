@@ -31,20 +31,24 @@ function isFailedSyncQueueItem(item: SyncQueueItem): boolean {
   return item.status === 'failed';
 }
 
+function compareIds(a: string, b: string): number {
+  if (a < b) return -1;
+  if (a > b) return 1;
+  return 0;
+}
+
 function compareQueueOrder(a: SyncQueueItem, b: SyncQueueItem): number {
   if (a.timestamp !== b.timestamp) return a.timestamp - b.timestamp;
   const seqDelta = (a.seq ?? 0) - (b.seq ?? 0);
   if (seqDelta !== 0) return seqDelta;
-  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+  return compareIds(a.id, b.id);
 }
 
 async function nextQueueSeq(): Promise<number> {
-  const rows = await getDb().syncQueue.toArray();
-  let max = 0;
-  for (const row of rows) {
-    if (typeof row.seq === 'number' && row.seq > max) max = row.seq;
-  }
-  return max + 1;
+  // seq is indexed (schema v18). Rows written before that have no seq and are
+  // absent from the index, so the last indexed row is the highest assigned seq.
+  const last = await getDb().syncQueue.orderBy('seq').last();
+  return (last?.seq ?? 0) + 1;
 }
 
 async function writeQueueRow(item: SyncQueueItem): Promise<void> {
