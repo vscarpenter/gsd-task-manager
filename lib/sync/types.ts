@@ -63,6 +63,8 @@ export interface SyncQueueItem {
   taskId: string;
   operation: 'create' | 'update' | 'delete';
   timestamp: number;
+  /** Insertion order among rows that share a millisecond timestamp. */
+  seq?: number;
   retryCount: number;
   payload: TaskRecord | null;
   /** Lifecycle status. Items hitting MAX_RETRIES transition to 'failed' instead

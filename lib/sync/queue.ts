@@ -1,3 +1,4 @@
+import Dexie from 'dexie';
 import { getDb } from '@/lib/db';
 import type { TaskRecord } from '@/lib/types';
 import type { SyncQueueItem } from './types';
@@ -28,6 +29,41 @@ export function isPendingSyncQueueItem(item: SyncQueueItem): boolean {
  */
 function isFailedSyncQueueItem(item: SyncQueueItem): boolean {
   return item.status === 'failed';
+}
+
+function compareQueueOrder(a: SyncQueueItem, b: SyncQueueItem): number {
+  if (a.timestamp !== b.timestamp) return a.timestamp - b.timestamp;
+  const seqDelta = (a.seq ?? 0) - (b.seq ?? 0);
+  if (seqDelta !== 0) return seqDelta;
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+}
+
+async function nextQueueSeq(): Promise<number> {
+  const rows = await getDb().syncQueue.toArray();
+  let max = 0;
+  for (const row of rows) {
+    if (typeof row.seq === 'number' && row.seq > max) max = row.seq;
+  }
+  return max + 1;
+}
+
+async function writeQueueRow(item: SyncQueueItem): Promise<void> {
+  const db = getDb();
+  const write = async () => {
+    await db.syncQueue.add({ ...item, seq: await nextQueueSeq() });
+  };
+  if (Dexie.currentTransaction) {
+    await write();
+    return;
+  }
+  await db.transaction('rw', db.syncQueue, write);
+}
+
+/** The one supported way to add a pending queue row, including manual retries. */
+export async function addSyncQueueItem(
+  item: Omit<SyncQueueItem, 'id' | 'seq'>
+): Promise<void> {
+  await writeQueueRow({ ...item, id: generateId() });
 }
 
 /** What a task's queue rows say about a deletion that arrived from the server. */
@@ -74,19 +110,14 @@ export class SyncQueue {
     taskId: string,
     payload: TaskRecord | null
   ): Promise<void> {
-    const db = getDb();
-
-    const item: SyncQueueItem = {
-      id: generateId(),
+    await addSyncQueueItem({
       taskId,
       operation,
       timestamp: Date.now(),
       retryCount: 0,
       payload,
       status: 'pending',
-    };
-
-    await db.syncQueue.add(item);
+    });
   }
 
   /**
@@ -94,8 +125,8 @@ export class SyncQueue {
    */
   async getPending(): Promise<SyncQueueItem[]> {
     const db = getDb();
-    const all = await db.syncQueue.orderBy('timestamp').toArray();
-    return all.filter(isPendingSyncQueueItem);
+    const all = await db.syncQueue.toArray();
+    return all.filter(isPendingSyncQueueItem).sort(compareQueueOrder);
   }
 
   /**

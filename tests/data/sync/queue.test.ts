@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { SyncQueue, getSyncQueue } from '@/lib/sync/queue';
 import { getDb } from '@/lib/db';
 import type { TaskRecord } from '@/lib/types';
@@ -96,6 +96,23 @@ describe('SyncQueue', () => {
       // Verify all operations are present
       const operations = pending.map(p => p.operation).sort();
       expect(operations).toEqual(['create', 'delete', 'update']);
+    });
+
+    it('keeps insertion order when two rows share a millisecond', async () => {
+      const frozen = Date.parse('2026-06-01T00:00:00.000Z');
+      const now = vi.spyOn(Date, 'now').mockReturnValue(frozen);
+
+      try {
+        await queue.enqueue('delete', 'task-1', null);
+        await queue.enqueue('create', 'task-1', null);
+
+        const pending = await queue.getPending();
+
+        expect(pending.map((row) => row.operation)).toEqual(['delete', 'create']);
+        expect(pending.map((row) => row.timestamp)).toEqual([frozen, frozen]);
+      } finally {
+        now.mockRestore();
+      }
     });
   });
 

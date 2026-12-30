@@ -36,8 +36,8 @@ export async function preparePendingForSession(ownerId: string): Promise<SyncQue
     const superseded = await Promise.all(groups.map(async (group) => {
       const latest = group.at(-1)!;
       const current = await db.tasks.get(latest.taskId);
-      // Equal enqueue timestamps have no insertion order in IndexedDB. The
-      // live row carries the final content when it still has this version.
+      // Same-millisecond rows keep insertion order through seq. The live row
+      // still carries the final content when it still has this version.
       if (current?.updatedAt === latest.payload?.updatedAt) {
         await db.syncQueue.update(latest.id, { payload: current });
       }
