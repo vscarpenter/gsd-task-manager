@@ -1,5 +1,6 @@
 import { getDb } from '@/lib/db';
 import { createLogger } from '@/lib/logger';
+import { E2EE_TAB_ID } from '../e2ee-runtime';
 import type { E2EEPinRecord, EncryptionKeyRecord } from '../types';
 import type { NonExtractableDekHandle } from './constants';
 import type { ActiveDekHandle, VaultRecord } from './types';
@@ -147,14 +148,19 @@ export function clearMemoryDekCache(): void {
 export interface E2EEBroadcastMessage {
   type: 'state_changed' | 'unlocked' | 'locked' | 'vault_changed';
   ownerId: string | null;
+  senderId?: string;
   timestamp: number;
 }
 
-export function broadcastE2eeEvent(message: Omit<E2EEBroadcastMessage, 'timestamp'>): void {
+export function broadcastE2eeEvent(message: Omit<E2EEBroadcastMessage, 'timestamp' | 'senderId'>): void {
   if (typeof BroadcastChannel === 'undefined') return;
   try {
     const channel = new BroadcastChannel(BROADCAST_CHANNEL_NAME);
-    channel.postMessage({ ...message, timestamp: Date.now() } satisfies E2EEBroadcastMessage);
+    channel.postMessage({
+      ...message,
+      senderId: E2EE_TAB_ID,
+      timestamp: Date.now(),
+    } satisfies E2EEBroadcastMessage);
     channel.close();
   } catch {
     // BroadcastChannel may be blocked in restricted origins.
@@ -166,7 +172,9 @@ export function listenE2eeBroadcast(onMessage: (msg: E2EEBroadcastMessage) => vo
   try {
     const channel = new BroadcastChannel(BROADCAST_CHANNEL_NAME);
     channel.onmessage = (event: MessageEvent<E2EEBroadcastMessage>) => {
-      if (event.data && typeof event.data.type === 'string') onMessage(event.data);
+      if (!event.data || typeof event.data.type !== 'string') return;
+      if (event.data.senderId === E2EE_TAB_ID) return;
+      onMessage(event.data);
     };
     return () => {
       channel.close();

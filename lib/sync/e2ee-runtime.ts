@@ -2,6 +2,20 @@ import type { E2EEClientState, E2EESnapshot } from './e2ee/types';
 
 type RuntimeListener = () => void;
 
+function createTabId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  return `tab-${Date.now()}`;
+}
+
+export const E2EE_TAB_ID = createTabId();
+
 const INITIAL_RUNTIME_SNAPSHOT: E2EESnapshot = {
   state: 'plaintext',
   ownerId: null,

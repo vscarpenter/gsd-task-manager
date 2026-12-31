@@ -1,7 +1,7 @@
 import { createLogger } from '@/lib/logger';
 import { getPocketBase } from '../pocketbase-client';
 import { SessionRejectedError } from '../pb-sync-helpers';
-import { registerMemoryClearHook, updateRuntimeE2eeSnapshot } from '../e2ee-runtime';
+import { E2EE_TAB_ID, registerMemoryClearHook, updateRuntimeE2eeSnapshot } from '../e2ee-runtime';
 import { validateKdfParams } from './crypto';
 import {
   broadcastE2eeEvent,
@@ -53,8 +53,9 @@ export function getE2eeSnapshot(): E2EESnapshot {
 }
 
 export async function handleCrossTabE2eeBroadcast(
-  msg: { type: string; ownerId: string | null },
+  msg: { type: string; ownerId: string | null; senderId?: string },
 ): Promise<EvaluatedVaultState | null> {
+  if (msg.senderId && msg.senderId === E2EE_TAB_ID) return null;
   const ownerId = msg.ownerId ?? currentSnapshot.ownerId;
   clearMemoryDekCache();
   if (!ownerId) {
