@@ -1,3 +1,4 @@
+import Dexie from 'dexie';
 import { getDb } from '@/lib/db';
 import type { TaskRecord } from '@/lib/types';
 import type { SyncQueueItem } from './types';
@@ -28,6 +29,45 @@ export function isPendingSyncQueueItem(item: SyncQueueItem): boolean {
  */
 function isFailedSyncQueueItem(item: SyncQueueItem): boolean {
   return item.status === 'failed';
+}
+
+function compareIds(a: string, b: string): number {
+  if (a < b) return -1;
+  if (a > b) return 1;
+  return 0;
+}
+
+function compareQueueOrder(a: SyncQueueItem, b: SyncQueueItem): number {
+  if (a.timestamp !== b.timestamp) return a.timestamp - b.timestamp;
+  const seqDelta = (a.seq ?? 0) - (b.seq ?? 0);
+  if (seqDelta !== 0) return seqDelta;
+  return compareIds(a.id, b.id);
+}
+
+async function nextQueueSeq(): Promise<number> {
+  // seq is indexed (schema v18). Rows written before that have no seq and are
+  // absent from the index, so the last indexed row is the highest assigned seq.
+  const last = await getDb().syncQueue.orderBy('seq').last();
+  return (last?.seq ?? 0) + 1;
+}
+
+async function writeQueueRow(item: SyncQueueItem): Promise<void> {
+  const db = getDb();
+  const write = async () => {
+    await db.syncQueue.add({ ...item, seq: await nextQueueSeq() });
+  };
+  if (Dexie.currentTransaction) {
+    await write();
+    return;
+  }
+  await db.transaction('rw', db.syncQueue, write);
+}
+
+/** The one supported way to add a pending queue row, including manual retries. */
+export async function addSyncQueueItem(
+  item: Omit<SyncQueueItem, 'id' | 'seq'>
+): Promise<void> {
+  await writeQueueRow({ ...item, id: generateId() });
 }
 
 /** What a task's queue rows say about a deletion that arrived from the server. */
@@ -74,19 +114,14 @@ export class SyncQueue {
     taskId: string,
     payload: TaskRecord | null
   ): Promise<void> {
-    const db = getDb();
-
-    const item: SyncQueueItem = {
-      id: generateId(),
+    await addSyncQueueItem({
       taskId,
       operation,
       timestamp: Date.now(),
       retryCount: 0,
       payload,
       status: 'pending',
-    };
-
-    await db.syncQueue.add(item);
+    });
   }
 
   /**
@@ -94,8 +129,8 @@ export class SyncQueue {
    */
   async getPending(): Promise<SyncQueueItem[]> {
     const db = getDb();
-    const all = await db.syncQueue.orderBy('timestamp').toArray();
-    return all.filter(isPendingSyncQueueItem);
+    const all = await db.syncQueue.toArray();
+    return all.filter(isPendingSyncQueueItem).sort(compareQueueOrder);
   }
 
   /**

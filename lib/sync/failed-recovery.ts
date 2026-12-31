@@ -1,8 +1,7 @@
 import { getDb } from '@/lib/db';
-import { generateId } from '@/lib/id-generator';
 import { toTrashedRecord } from '@/lib/trash';
 import { forgetForResurrect } from './resurrect-ids';
-import { isPendingSyncQueueItem } from './queue';
+import { addSyncQueueItem, isPendingSyncQueueItem } from './queue';
 import { assertSyncSessionCurrent } from './sync-session';
 import type { SyncQueueItem } from './types';
 
@@ -13,8 +12,8 @@ async function retryItem(item: SyncQueueItem): Promise<RecoveryResult> {
   const db = getDb();
   const current = await db.tasks.get(item.taskId);
   if (!current && item.operation !== 'delete') return 'missing';
-  await db.syncQueue.add({
-    id: generateId(), taskId: item.taskId,
+  await addSyncQueueItem({
+    taskId: item.taskId,
     operation: current ? 'update' : 'delete',
     timestamp: current ? Date.now() : item.timestamp,
     payload: current ?? item.payload,

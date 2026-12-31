@@ -24,7 +24,7 @@ Subdirectories:
 Database, schema, archive, and trash (`db.ts`, `db-migrations.ts`, `schema.ts`, `types.ts`, `archive.ts`, `trash.ts`, `tasks.ts`, `id-generator.ts`, `zod.ts`, `constants.ts`):
 
 - `db.ts:getDb(): GsdDatabase`. Returns the Dexie singleton. Tables: `tasks`, `archivedTasks`, `deletedTasks`, `smartViews`, `notificationSettings`, `syncQueue`, `syncMetadata`, `deviceInfo`, `archiveSettings`, `syncHistory`, `appPreferences`.
-- `db-migrations.ts:registerDatabaseVersions(database: Dexie): void`. Registers schema versions 1 to 17 and their upgrade functions.
+- `db-migrations.ts:registerDatabaseVersions(database: Dexie): void`. Registers schema versions 1 to 18 and their upgrade functions.
 - `schema.ts:quadrantIdSchema`, `schema.ts:recurrenceTypeSchema`. Enums for the four quadrant ids and `none`, `daily`, `weekly`, `monthly`.
 - `schema.ts:subtaskSchema`, `schema.ts:timeEntrySchema`. Schemas for subtasks and time entries.
 - `schema.ts:taskDraftSchema`. Schema for user-editable task fields.
@@ -207,7 +207,7 @@ React hooks (`use-tasks.ts`, `use-auto-archive.ts`, `use-notification-checker.ts
 
 Database, schema, archive, and trash:
 
-- `db-migrations.ts:registerDatabaseVersions` sets the current schema version to 17. Version 16 added `deletedTasks`, and version 17 added the `savedAt` index on `tasks`.
+- `db-migrations.ts:registerDatabaseVersions` sets the current schema version to 18. Version 16 added `deletedTasks`, version 17 added the `savedAt` index on `tasks`, and version 18 added the `seq` index on `syncQueue`.
 - `db-migrations.ts:DELETED_TASKS` indexes `deletedAt`, because the retention sweep queries a range (ADR 0015).
 - `db-migrations.ts:findResurrectedTaskIds` (version 15) deletes a live duplicate of an archived id only when the task is still archivable: completed, with a `completedAt` before the cutoff.
 - `db-migrations.ts:migratePocketBase` (version 13) clears `syncQueue`, resets `sync_config`, and removes `vectorClock` from `tasks` and `archivedTasks` rows. It deletes the `encryption_salt` row from `syncMetadata`. The reset `sync_config` keeps the existing `deviceId`.
