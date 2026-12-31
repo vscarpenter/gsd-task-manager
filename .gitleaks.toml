@@ -1,0 +1,10 @@
+# Extend gitleaks default rules while exempting deterministic cross-platform
+# cryptographic test vectors (non-secret fixture inputs pinned across clients).
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Deterministic GSD-E2EE-v1 cross-platform crypto test vectors"
+paths = [
+  '''^tests/fixtures/cross-platform/e2ee-crypto-corpus\.json$''',
+]

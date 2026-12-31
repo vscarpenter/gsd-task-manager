@@ -43,11 +43,12 @@ function runTxWithJsonErrors(e, fn) {
     e.app.runInTransaction((txApp) => fn(txApp, fail));
   } catch (err) {
     if (pendingErr) {
-      return sendJsonError(e, pendingErr.status, pendingErr.message, pendingErr.data);
+      const response = sendJsonError(e, pendingErr.status, pendingErr.message, pendingErr.data);
+      return { handled: true, response };
     }
     throw err;
   }
-  return null;
+  return { handled: false, response: null };
 }
 
 function pbSpaceNow(nowMs) {

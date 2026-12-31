@@ -81,7 +81,7 @@ function migrateBatch(e, common, nowMs) {
   const now = nowMs === undefined ? Date.now() : nowMs;
   let upserted = 0;
 
-  const txErr = common.runTxWithJsonErrors(e, (txApp, fail) => {
+  const tx = common.runTxWithJsonErrors(e, (txApp, fail) => {
     const vault = requireMigratingVault(txApp, userId, common, fail);
     common.checkLease(vault, "migration_leased_until", "migration_device_id", callerDevice, forceTakeover, now, fail);
     const kv = vault.getInt("key_version");
@@ -127,7 +127,7 @@ function migrateBatch(e, common, nowMs) {
     vault.set("migration_leased_until", common.isoNow(now + common.LEASE_MS));
     txApp.save(vault);
   });
-  if (txErr) return txErr;
+  if (tx.handled) return tx.response;
 
   return e.json(200, { upserted });
 }
@@ -138,7 +138,7 @@ function finalizeMigration(e, common, nowMs) {
   let migratedCount = 0;
   let migratedAt = "";
 
-  const txErr = common.runTxWithJsonErrors(e, (txApp, fail) => {
+  const tx = common.runTxWithJsonErrors(e, (txApp, fail) => {
     const vault = requireMigratingVault(txApp, userId, common, fail);
     const kv = vault.getInt("key_version");
 
@@ -176,7 +176,7 @@ function finalizeMigration(e, common, nowMs) {
     vault.set("migration_leased_until", "");
     txApp.save(vault);
   });
-  if (txErr) return txErr;
+  if (tx.handled) return tx.response;
 
   common.bestEffortWalCheckpoint(e.app);
   return e.json(200, { migratedCount, migratedAt });
@@ -184,13 +184,13 @@ function finalizeMigration(e, common, nowMs) {
 
 function abortMigration(e, common) {
   const userId = e.auth.id;
-  const txErr = common.runTxWithJsonErrors(e, (txApp, fail) => {
+  const tx = common.runTxWithJsonErrors(e, (txApp, fail) => {
     const vault = requireMigratingVault(txApp, userId, common, fail);
     common.runSecureDeletePragma(txApp);
     txApp.db().newQuery("DELETE FROM encrypted_tasks WHERE owner = {:owner}").bind({ owner: userId }).execute();
     txApp.delete(vault);
   });
-  if (txErr) return txErr;
+  if (tx.handled) return tx.response;
   common.bestEffortWalCheckpoint(e.app);
   return e.noContent(204);
 }

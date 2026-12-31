@@ -167,7 +167,7 @@ function createVault(e, common, getEnv, nowMs) {
   }
   const validated = validateNewVaultPayload(e.requestInfo().body, common);
   let created = null;
-  const txErr = common.runTxWithJsonErrors(e, (txApp, fail) => {
+  const tx = common.runTxWithJsonErrors(e, (txApp, fail) => {
     if (common.hasUserVault(txApp, userId)) {
       fail(409, "Encryption vault already exists for this account.", { code: "vault_exists" });
     }
@@ -175,7 +175,7 @@ function createVault(e, common, getEnv, nowMs) {
     const state = taskCount > 0 ? "migrating" : "active";
     created = insertVaultRecord(txApp, userId, validated, state, nowMs, common);
   });
-  if (txErr) return txErr;
+  if (tx.handled) return tx.response;
   return e.json(201, { vault: common.serializeVault(created) });
 }
 
@@ -195,7 +195,7 @@ function updateVault(e, common, security) {
   }
 
   let updated = null;
-  const txErr = common.runTxWithJsonErrors(e, (txApp, fail) => {
+  const tx = common.runTxWithJsonErrors(e, (txApp, fail) => {
     const vault = common.findUserVault(txApp, userId);
     if (!vault) throw new NotFoundError();
     if (vault.getString("state") !== "active") {
@@ -230,7 +230,7 @@ function updateVault(e, common, security) {
     txApp.save(vault);
     updated = vault;
   });
-  if (txErr) return txErr;
+  if (tx.handled) return tx.response;
   return e.json(200, { vault: common.serializeVault(updated) });
 }
 
@@ -247,7 +247,7 @@ function resetVault(e, common, nowMs) {
   const validated = validateNewVaultPayload(body.vault, common);
 
   let created = null;
-  const txErr = common.runTxWithJsonErrors(e, (txApp) => {
+  const tx = common.runTxWithJsonErrors(e, (txApp) => {
     common.runSecureDeletePragma(txApp);
     txApp.db().newQuery("DELETE FROM rotation_staging WHERE owner = {:owner}").bind({ owner: userId }).execute();
     txApp.db().newQuery("DELETE FROM encrypted_tasks WHERE owner = {:owner}").bind({ owner: userId }).execute();
@@ -262,7 +262,7 @@ function resetVault(e, common, nowMs) {
     const state = legacyCount > 0 ? "migrating" : "active";
     created = insertVaultRecord(txApp, userId, validated, state, nowMs, common);
   });
-  if (txErr) return txErr;
+  if (tx.handled) return tx.response;
   common.bestEffortWalCheckpoint(e.app);
   return e.json(200, { vault: common.serializeVault(created) });
 }

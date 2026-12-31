@@ -47,7 +47,7 @@ function conditionalEncryptedWrite(e, operation, common) {
     throw new BadRequestError("An expected task version is required.");
   }
   const userId = e.auth.id;
-  const txErr = common.runTxWithJsonErrors(e, (txApp, fail) => {
+  const tx = common.runTxWithJsonErrors(e, (txApp, fail) => {
     const vault = common.findUserVault(txApp, userId);
     if (!vault || vault.getString("state") !== "active") {
       fail(409, "Vault is not active for task writes.", { code: "vault_not_active" });
@@ -65,13 +65,13 @@ function conditionalEncryptedWrite(e, operation, common) {
       txApp.save(record);
     }
   });
-  if (txErr) return txErr;
+  if (tx.handled) return tx.response;
   return e.noContent(204);
 }
 
 function eraseAllEncryptedTasks(e, common) {
   const userId = e.auth.id;
-  const txErr = common.runTxWithJsonErrors(e, (txApp, fail) => {
+  const tx = common.runTxWithJsonErrors(e, (txApp, fail) => {
     const vault = common.findUserVault(txApp, userId);
     if (!vault || vault.getString("state") !== "active") {
       fail(409, "Vault must be active to erase encrypted tasks.", { code: "vault_not_active" });
@@ -79,7 +79,7 @@ function eraseAllEncryptedTasks(e, common) {
     common.runSecureDeletePragma(txApp);
     txApp.db().newQuery("DELETE FROM encrypted_tasks WHERE owner = {:owner}").bind({ owner: userId }).execute();
   });
-  if (txErr) return txErr;
+  if (tx.handled) return tx.response;
   common.bestEffortWalCheckpoint(e.app);
   return e.noContent(204);
 }

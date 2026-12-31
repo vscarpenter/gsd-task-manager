@@ -71,7 +71,7 @@ function startRotation(e, common, security, nowMs) {
   let resultVault = null;
   let remaining = 0;
 
-  const txErr = common.runTxWithJsonErrors(e, (txApp, fail) => {
+  const tx = common.runTxWithJsonErrors(e, (txApp, fail) => {
     const vault = common.findUserVault(txApp, userId);
     if (!vault) throw new NotFoundError();
     if (vault.getString("state") !== "active") {
@@ -125,7 +125,7 @@ function startRotation(e, common, security, nowMs) {
     txApp.save(vault);
     resultVault = vault;
   });
-  if (txErr) return txErr;
+  if (tx.handled) return tx.response;
 
   return e.json(200, {
     state: resultVault.getString("state"),
@@ -203,7 +203,7 @@ function rotationBatch(e, common, nowMs) {
   const now = nowMs === undefined ? Date.now() : nowMs;
   let staged = 0;
 
-  const txErr = common.runTxWithJsonErrors(e, (txApp, fail) => {
+  const tx = common.runTxWithJsonErrors(e, (txApp, fail) => {
     const vault = requireRotatingVault(txApp, userId, common, fail);
     common.checkLease(vault, "rotation_leased_until", "rotation_device_id", callerDevice, forceTakeover, now, fail);
     const newKv = vault.getInt("pending_key_version");
@@ -263,7 +263,7 @@ function rotationBatch(e, common, nowMs) {
     vault.set("rotation_leased_until", common.isoNow(now + common.LEASE_MS));
     txApp.save(vault);
   });
-  if (txErr) return txErr;
+  if (tx.handled) return tx.response;
 
   return e.json(200, { staged });
 }
@@ -279,7 +279,7 @@ function finalizeRotation(e, common, security, nowMs) {
   const pbNow = common.pbSpaceNow(nowMs);
   let promoted = null;
 
-  const txErr = common.runTxWithJsonErrors(e, (txApp, fail) => {
+  const tx = common.runTxWithJsonErrors(e, (txApp, fail) => {
     const vault = requireRotatingVault(txApp, userId, common, fail);
     if (vault.getInt("vault_version") !== body.expected_vault_version) {
       fail(412, "Vault version changed; refresh and retry.", { code: "vault_version_conflict" });
@@ -332,7 +332,7 @@ function finalizeRotation(e, common, security, nowMs) {
     txApp.save(vault);
     promoted = vault;
   });
-  if (txErr) return txErr;
+  if (tx.handled) return tx.response;
 
   common.bestEffortWalCheckpoint(e.app);
   return e.json(200, { vault: common.serializeVault(promoted) });
@@ -348,7 +348,7 @@ function abortRotation(e, common, security) {
   common.assertHex64(body.next_auth_hash, "next_auth_hash");
   let restored = null;
 
-  const txErr = common.runTxWithJsonErrors(e, (txApp, fail) => {
+  const tx = common.runTxWithJsonErrors(e, (txApp, fail) => {
     const vault = requireRotatingVault(txApp, userId, common, fail);
     if (vault.getInt("vault_version") !== body.expected_vault_version) {
       fail(412, "Vault version changed; refresh and retry.", { code: "vault_version_conflict" });
@@ -364,7 +364,7 @@ function abortRotation(e, common, security) {
     txApp.save(vault);
     restored = vault;
   });
-  if (txErr) return txErr;
+  if (tx.handled) return tx.response;
 
   common.bestEffortWalCheckpoint(e.app);
   return e.json(200, { vault: common.serializeVault(restored) });

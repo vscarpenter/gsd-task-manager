@@ -65,6 +65,7 @@ function loadModule<T>(relPath: string): T {
 
 const common = loadModule<Record<string, (...args: unknown[]) => unknown>>("docker/pb_hooks/e2ee-common.js");
 const vaultContract = loadModule<Record<string, (...args: unknown[]) => unknown>>("docker/pb_hooks/e2ee-vault-contract.js");
+const migrationContract = loadModule<Record<string, (...args: unknown[]) => unknown>>("docker/pb_hooks/e2ee-migration-contract.js");
 const rotationContract = loadModule<Record<string, (...args: unknown[]) => unknown>>("docker/pb_hooks/e2ee-rotation-contract.js");
 const encWriteContract = loadModule<Record<string, (...args: unknown[]) => unknown>>("docker/pb_hooks/encrypted-task-write-contract.js");
 
@@ -505,5 +506,95 @@ describe("e2ee-rotation-contract & encrypted-task-write-contract", () => {
     ) as { status: number; body: { data: { code: string } } };
     expect(rotBlocked.status).toBe(409);
     expect(rotBlocked.body.data.code).toBe("vault_not_active");
+  });
+
+  it("stops immediately when PocketBase e.json() returns undefined on a handled transaction error", () => {
+    // Real PocketBase Goja's e.json() returns nil/undefined on write success.
+    // Callers must check tx.handled rather than truthiness of e.json()'s return value.
+    const migratingVault = makeRecord("v_mig", {
+      user: "user_1",
+      vault_uuid: VAULT_UUID,
+      state: "migrating",
+      vault_version: 1,
+      key_version: 1,
+      passphrase_version: 1,
+      recovery_version: 1,
+    });
+    const migJson = vi.fn(() => undefined);
+    const migRes = migrationContract.finalizeMigration(
+      {
+        auth: { id: "user_1" },
+        app: {
+          runInTransaction: (fn: (tx: unknown) => void) =>
+            fn({
+              findFirstRecordByFilter: () => migratingVault,
+              db: () => ({
+                newQuery: () => ({
+                  bind: () => ({
+                    one: (m: { missing: number }) => { m.missing = 2; },
+                  }),
+                }),
+              }),
+            }),
+        },
+        json: migJson,
+      },
+      common,
+    );
+    expect(migRes).toBeUndefined();
+    expect(migJson).toHaveBeenCalledTimes(1);
+    expect(migJson).toHaveBeenCalledWith(
+      409,
+      expect.objectContaining({
+        status: 409,
+        data: expect.objectContaining({ code: "migration_incomplete", missing: 2 }),
+      }),
+    );
+
+    const activeVault = makeRecord("v_rot", {
+      user: "user_1",
+      vault_uuid: VAULT_UUID,
+      state: "active",
+      vault_version: 2,
+      key_version: 1,
+      vault_auth_hash: HASH1,
+    });
+    const rotJson = vi.fn(() => undefined);
+    const rotRes = rotationContract.startRotation(
+      {
+        auth: { id: "user_1" },
+        requestInfo: () => ({
+          body: {
+            expected_vault_version: 1, // stale -> triggers fail(412)
+            auth_proof: PROOF1,
+            next_auth_hash: HASH2,
+            kdf: "pbkdf2-sha256",
+            kdf_params: { iterations: 600000 },
+            next_kdf_salt: SALT43,
+            next_recovery_salt: SALT43,
+            next_vault_auth_salt: SALT43,
+            next_wrapped_dek_passphrase: WRAP80,
+            next_wrapped_dek_recovery: WRAP80,
+            next_vault_auth_hash: HASH_NEW,
+          },
+        }),
+        app: {
+          runInTransaction: (fn: (tx: unknown) => void) =>
+            fn({ findFirstRecordByFilter: () => activeVault }),
+        },
+        json: rotJson,
+      },
+      common,
+      security,
+    );
+    expect(rotRes).toBeUndefined();
+    expect(rotJson).toHaveBeenCalledTimes(1);
+    expect(rotJson).toHaveBeenCalledWith(
+      412,
+      expect.objectContaining({
+        status: 412,
+        data: expect.objectContaining({ code: "vault_version_conflict" }),
+      }),
+    );
   });
 });
