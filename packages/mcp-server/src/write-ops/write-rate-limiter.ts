@@ -1,3 +1,5 @@
+import { McpE2eeError } from '../e2ee/crypto.js';
+
 const WRITE_INTERVAL_MS = 100;
 const MAX_RATE_LIMIT_RETRIES = 1;
 const DEFAULT_RETRY_MS = 200;
@@ -63,6 +65,13 @@ function retryAfterForError(candidate: {
 }
 
 export function sanitizePocketBaseWriteError(error: unknown): SafeWriteError {
+  if (error instanceof McpE2eeError) {
+    return {
+      code: error.code,
+      rateLimited: false,
+      retryAfterMs: null,
+    };
+  }
   const candidate = error as {
     status?: unknown;
     retryAfterMs?: unknown;

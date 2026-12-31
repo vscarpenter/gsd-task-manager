@@ -50,6 +50,7 @@ access to your synced tasks.
 **Important**:
 - Replace the `GSD_AUTH_TOKEN` value with your actual token
 - Replace the sample path with the absolute path to `dist/index.js` on your machine
+- If your GSD account uses end-to-end encryption, run `gsd-mcp-server --setup` (or export your MCP key file from **Settings → Cloud Sync**) and add `"GSD_ENCRYPTION_KEY_FILE": "/path/to/.config/gsd-mcp-server/e2ee-key.json"` (mode `0600`) to `env`
 
 ## 4. Restart Claude Desktop
 

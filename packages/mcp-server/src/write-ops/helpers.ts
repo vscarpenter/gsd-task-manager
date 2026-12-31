@@ -1,9 +1,17 @@
 import { randomUUID } from 'node:crypto';
 import type { GsdConfig, PBTask } from '../types.js';
-import { pbTaskSnapshotFields, taskDependencyPatchToPBFields, taskToPBFields } from '../types.js';
+import { pbTaskSnapshotFields, pbTaskToTask, taskDependencyPatchToPBFields, taskToPBFields } from '../types.js';
 import type { Task } from '../types.js';
 import { confirmUsersPrincipal, getPocketBase, requireUsersPrincipal } from '../pocketbase-client.js';
 import { getTaskCache } from '../cache.js';
+import { McpE2eeError } from '../e2ee/crypto.js';
+import { resolveAccountEncryption } from '../e2ee/vault.js';
+import {
+  decryptWireToPBTask,
+  encryptTaskToWire,
+  type EncryptedPBTaskRecord,
+  type EncryptedTaskWriteBody,
+} from '../e2ee/wire.js';
 
 /** Maximum allowed length for filter values, mirroring lib/sync/pb-sync-helpers.ts. */
 const MAX_FILTER_VALUE_LENGTH = 500;
@@ -34,6 +42,23 @@ export function deriveQuadrant(urgent: boolean, important: boolean): string {
   return 'not-urgent-not-important';
 }
 
+function computeGuardedClientUpdatedAt(candidate: string, expectedVersion: string): string {
+  if (candidate !== expectedVersion) return candidate;
+  const parsed = Date.parse(expectedVersion);
+  return new Date(Number.isFinite(parsed) ? parsed + 1 : Date.now() + 1).toISOString();
+}
+
+function rethrowEncryptedWriteConflict(error: unknown): never {
+  const status = (error as { status?: unknown } | null)?.status;
+  if (status === 409) {
+    throw new McpE2eeError(
+      'vault_conflict',
+      'Encrypted write rejected because vault key rotation or a key version change is in progress. Retry after rotation completes or re-run gsd-mcp-server --setup.'
+    );
+  }
+  throw error;
+}
+
 export async function createTaskInPB(
   config: GsdConfig,
   task: Task,
@@ -41,8 +66,20 @@ export async function createTaskInPB(
   deviceId: string
 ): Promise<void> {
   const pb = getPocketBase(config);
-  const fields = taskToPBFields(task, ownerId, deviceId);
+  const enc = await resolveAccountEncryption(config);
 
+  if (enc.mode === 'e2ee') {
+    const wire = encryptTaskToWire(task, ownerId, deviceId, enc.dekBytes, enc.vault.key_version);
+    try {
+      await pb.collection('encrypted_tasks').create(wire);
+    } catch (error) {
+      rethrowEncryptedWriteConflict(error);
+    }
+    getTaskCache().invalidate();
+    return;
+  }
+
+  const fields = taskToPBFields(task, ownerId, deviceId);
   await pb.collection('tasks').create(fields);
 
   getTaskCache().invalidate();
@@ -59,9 +96,7 @@ export async function updateTaskInPB(
   expectedVersion: string
 ): Promise<void> {
   const pbRecordId = await findPBRecordId(config, task.id);
-
-  const fields = taskToPBFields(task, ownerId, deviceId);
-  await conditionalMutation(config, pbRecordId, 'PATCH', expectedVersion, fields);
+  await updateTaskInPBById(config, pbRecordId, task, ownerId, deviceId, expectedVersion);
 
   getTaskCache().invalidate();
 }
@@ -75,8 +110,7 @@ export async function deleteTaskInPB(
   expectedVersion: string
 ): Promise<void> {
   const pbRecordId = await findPBRecordId(config, taskId);
-
-  await conditionalMutation(config, pbRecordId, 'DELETE', expectedVersion);
+  await deleteTaskInPBById(config, pbRecordId, expectedVersion);
 
   getTaskCache().invalidate();
 }
@@ -93,9 +127,11 @@ async function isConfirmedNotFound(config: GsdConfig, error: unknown): Promise<b
 
 async function findPBRecordId(config: GsdConfig, taskId: string): Promise<string> {
   const pb = getPocketBase(config);
+  const enc = await resolveAccountEncryption(config);
+  const collection = enc.mode === 'e2ee' ? 'encrypted_tasks' : 'tasks';
 
   try {
-    const record = await pb.collection('tasks').getFirstListItem<PBTask>(
+    const record = await pb.collection(collection).getFirstListItem<{ id: string }>(
       `task_id = "${escapeFilterValue(taskId)}"`
     );
     return record.id;
@@ -120,7 +156,20 @@ export async function fetchSinglePBTaskFresh(
   taskId: string
 ): Promise<{ pbRecordId: string; clientUpdatedAt: string; record: PBTask } | null> {
   const pb = getPocketBase(config);
+  const enc = await resolveAccountEncryption(config);
   try {
+    if (enc.mode === 'e2ee') {
+      const wire = await pb
+        .collection('encrypted_tasks')
+        .getFirstListItem<EncryptedPBTaskRecord>(`task_id = "${escapeFilterValue(taskId)}"`);
+      const record = decryptWireToPBTask(wire, enc.dekBytes);
+      return {
+        pbRecordId: wire.id,
+        clientUpdatedAt: wire.client_updated_at,
+        record,
+      };
+    }
+
     const record = await pb
       .collection('tasks')
       .getFirstListItem<PBTask>(`task_id = "${escapeFilterValue(taskId)}"`);
@@ -130,6 +179,7 @@ export async function fetchSinglePBTaskFresh(
       record,
     };
   } catch (err) {
+    if (err instanceof McpE2eeError) throw err;
     // PocketBase's ClientResponseError surfaces an HTTP status. Only treat a
     // true 404 as "not found" (return null). Any other status — 401 auth, 5xx,
     // network failure — must propagate; otherwise downstream code would
@@ -159,9 +209,24 @@ export async function fetchPBSnapshotForTasks(
   if (taskIds.length === 0) return map;
 
   const pb = getPocketBase(config);
+  const enc = await resolveAccountEncryption(config);
   const filter = taskIds
     .map((id) => `task_id = "${escapeFilterValue(id)}"`)
     .join(' || ');
+
+  if (enc.mode === 'e2ee') {
+    const encrypted = await pb.collection('encrypted_tasks').getFullList<EncryptedPBTaskRecord>({ filter });
+    if (encrypted.length === 0) await confirmUsersPrincipal(config);
+    for (const wire of encrypted) {
+      const record = decryptWireToPBTask(wire, enc.dekBytes);
+      map.set(wire.task_id, {
+        pbRecordId: wire.id,
+        clientUpdatedAt: wire.client_updated_at,
+        record,
+      });
+    }
+    return map;
+  }
 
   const records = await pb.collection('tasks').getFullList<PBTask>({ filter });
   // A refused token lists nothing, so finding none of the tasks needs a confirmed token.
@@ -188,11 +253,13 @@ export async function fetchPBRecordIdsForTasks(
   if (taskIds.length === 0) return new Map();
 
   const pb = getPocketBase(config);
+  const enc = await resolveAccountEncryption(config);
+  const collection = enc.mode === 'e2ee' ? 'encrypted_tasks' : 'tasks';
   const filter = taskIds
     .map((id) => `task_id = "${escapeFilterValue(id)}"`)
     .join(' || ');
 
-  const records = await pb.collection('tasks').getFullList<PBTask>({
+  const records = await pb.collection(collection).getFullList<PBTask>({
     filter,
     fields: 'id,task_id,client_updated_at',
   });
@@ -220,6 +287,23 @@ export async function updateTaskInPBById(
   deviceId: string,
   expectedVersion: string
 ): Promise<void> {
+  const enc = await resolveAccountEncryption(config);
+  if (enc.mode === 'e2ee') {
+    // Compute the +1ms CAS bump BEFORE encrypting so the AAD's client_updated_at
+    // matches the exact wire client_updated_at sent to PocketBase.
+    const guardedVersion = computeGuardedClientUpdatedAt(task.updatedAt, expectedVersion);
+    const wire = encryptTaskToWire(
+      task,
+      ownerId,
+      deviceId,
+      enc.dekBytes,
+      enc.vault.key_version,
+      guardedVersion
+    );
+    await conditionalEncryptedMutation(config, pbRecordId, 'PATCH', expectedVersion, wire);
+    return;
+  }
+
   const fields = taskToPBFields(task, ownerId, deviceId);
   await conditionalMutation(config, pbRecordId, 'PATCH', expectedVersion, fields);
 }
@@ -232,6 +316,12 @@ export async function deleteTaskInPBById(
   pbRecordId: string,
   expectedVersion: string
 ): Promise<void> {
+  const enc = await resolveAccountEncryption(config);
+  if (enc.mode === 'e2ee') {
+    await conditionalEncryptedMutation(config, pbRecordId, 'DELETE', expectedVersion);
+    return;
+  }
+
   await conditionalMutation(config, pbRecordId, 'DELETE', expectedVersion);
 }
 
@@ -243,6 +333,29 @@ export async function updateTaskDependenciesInPBById(
   deviceId: string,
   expectedVersion: string
 ): Promise<void> {
+  const enc = await resolveAccountEncryption(config);
+  if (enc.mode === 'e2ee') {
+    const pb = getPocketBase(config);
+    const wire = await pb.collection('encrypted_tasks').getOne<EncryptedPBTaskRecord>(pbRecordId);
+    const current = pbTaskToTask(decryptWireToPBTask(wire, enc.dekBytes));
+    const guardedVersion = computeGuardedClientUpdatedAt(clientUpdatedAt, expectedVersion);
+    const updatedTask: Task = {
+      ...current,
+      dependencies,
+      updatedAt: guardedVersion,
+    };
+    const body = encryptTaskToWire(
+      updatedTask,
+      enc.ownerId,
+      deviceId,
+      enc.dekBytes,
+      enc.vault.key_version,
+      guardedVersion
+    );
+    await conditionalEncryptedMutation(config, pbRecordId, 'PATCH', expectedVersion, body);
+    return;
+  }
+
   const fields = taskDependencyPatchToPBFields(dependencies, clientUpdatedAt, deviceId);
   await conditionalMutation(config, pbRecordId, 'PATCH', expectedVersion, fields);
 }
@@ -274,9 +387,26 @@ async function conditionalMutation(
   data?: Partial<PBTask>
 ): Promise<void> {
   if (data?.client_updated_at === expectedVersion) {
-    data = { ...data, client_updated_at: new Date(Date.parse(expectedVersion) + 1).toISOString() };
+    data = { ...data, client_updated_at: computeGuardedClientUpdatedAt(data.client_updated_at, expectedVersion) };
   }
   await getPocketBase(config).send(`/api/gsd/tasks/${encodeURIComponent(recordId)}`, {
     method, body: { expected_version: expectedVersion, ...(data ? { data } : {}) },
   });
+}
+
+async function conditionalEncryptedMutation(
+  config: GsdConfig,
+  recordId: string,
+  method: 'PATCH' | 'DELETE',
+  expectedVersion: string,
+  data?: EncryptedTaskWriteBody
+): Promise<void> {
+  try {
+    await getPocketBase(config).send(`/api/gsd/encrypted-tasks/${encodeURIComponent(recordId)}`, {
+      method,
+      body: { expected_version: expectedVersion, ...(data ? { data } : {}) },
+    });
+  } catch (error) {
+    rethrowEncryptedWriteConflict(error);
+  }
 }

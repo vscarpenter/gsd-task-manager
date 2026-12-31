@@ -193,6 +193,7 @@ redacted, so the token stays out of your terminal history.
 **Configuration Notes**:
 - Replace `your-auth-token-here` with your actual token from Step 1
 - `GSD_POCKETBASE_URL`: Your PocketBase URL (`https://api.vinny.io` for the hosted service, or your own server). Must be HTTPS, or http://localhost / 127.0.0.1 / [::1] for local development, with no credentials, query, or fragment.
+- `GSD_ENCRYPTION_KEY_FILE`: *(Only required for end-to-end encrypted accounts)* Path to the mode-`0600` key JSON written by `gsd-mcp-server --setup` (default `~/.config/gsd-mcp-server/e2ee-key.json`) or exported from **Settings → Cloud Sync → Export key for MCP**. After rotating your encryption key in GSD, replace that file (no MCP server restart required) or re-run `gsd-mcp-server --setup`.
 - Administrator (superuser) tokens are refused; use the token of a normal signed-in account.
 
 ### 3. Restart Claude Desktop

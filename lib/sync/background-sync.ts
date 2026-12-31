@@ -8,6 +8,7 @@
 
 import { getSyncCoordinator } from './sync-coordinator';
 import { getSyncQueue } from './queue';
+import { isRuntimeE2eePaused } from './e2ee-runtime';
 import type { BackgroundSyncConfig } from './types';
 import { createLogger } from '@/lib/logger';
 import { SYNC_CONFIG } from '@/lib/constants/sync';
@@ -148,6 +149,11 @@ export class BackgroundSyncManager {
     ): Promise<void> {
         if (!navigator.onLine) {
             logger.debug('Skipping sync: offline', { trigger });
+            return;
+        }
+
+        if (isRuntimeE2eePaused()) {
+            logger.debug('Skipping background sync: E2EE vault is paused or locked', { trigger });
             return;
         }
 

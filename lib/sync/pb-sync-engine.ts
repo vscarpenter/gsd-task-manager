@@ -14,6 +14,7 @@ import { recordSyncSuccess, recordSyncError, recordSyncPartial } from '@/lib/syn
 import { notifySyncSuccess, notifySyncError } from './notifications';
 import { isTransientSyncFailure, sanitizeSyncError, extractRetryAfterMs } from './error-categorizer';
 import { ensureValidAuth } from './pb-auth';
+import { getPocketBase } from './pocketbase-client';
 import { SessionRejectedError, getDeviceId, holdsOffFarFutureRemote, isRemoteNewerThanArchive, mapOverLocalCopy, readClientUpdatedAt } from './pb-sync-helpers';
 import { pushLocalChanges, type PushResult } from './pb-push';
 import { pullRemoteChanges } from './pb-pull';
@@ -218,6 +219,30 @@ function cancelledSync(): PBSyncResult {
  * A sync whose session ends partway through returns `cancelled` and leaves no
  * cursor, retry state, history row, or toast behind.
  */
+async function shouldProbeE2ee(ownerId: string): Promise<boolean> {
+  const pin = await getDb().syncMetadata.get('e2ee_pin');
+  if (pin && pin.key === 'e2ee_pin' && pin.ownerId === ownerId) return true;
+  return Boolean(getPocketBase()?.authStore?.token);
+}
+
+async function runE2eeSyncIfNeeded(
+  ownerId: string,
+  config: PBSyncConfig | undefined,
+  ctx: SyncOutcomeContext,
+): Promise<PBSyncResult | null> {
+  if (!(await shouldProbeE2ee(ownerId))) return null;
+  const { runSyncWithE2eeGate } = await import('./e2ee/engine-runner');
+  const gate = await runSyncWithE2eeGate(ownerId, config);
+  if (gate.mode === 'plaintext') return null;
+  if (gate.mode === 'paused') {
+    logger.debug('Sync paused by E2EE state', { e2eeState: gate.e2eeState });
+    return { status: 'cancelled' };
+  }
+  return gate.pushResult.failedCount > 0
+    ? reportPartialFailure(gate.pushResult, gate.pullResult, ctx)
+    : reportSuccess(gate.pushResult, gate.pullResult, ctx);
+}
+
 export async function fullSync(triggeredBy: 'user' | 'auto' = 'auto'): Promise<PBSyncResult> {
   const startTime = Date.now();
   const config = await getDb().syncMetadata.get('sync_config') as PBSyncConfig | undefined;
@@ -238,6 +263,9 @@ export async function fullSync(triggeredBy: 'user' | 'auto' = 'auto'): Promise<P
     // the server refused, stops here with the sign-in prompt.
     // react-doctor-disable-next-line react-doctor/async-parallel -- auth->push->pull ordering is required; not independent
     if (!(await ensureValidAuth())) return await reportAuthFailure(ctx);
+
+    const e2eeResult = await runE2eeSyncIfNeeded(ownerId, config, ctx);
+    if (e2eeResult) return e2eeResult;
 
     const passes = await runSyncPasses(ownerId, resolvePullCursor(config));
 

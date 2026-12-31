@@ -2,6 +2,7 @@ import { getSyncStatus, listTasks, type GsdConfig } from '../../tools.js';
 import { getTaskCache } from '../../cache.js';
 import { getPocketBase } from '../../pocketbase-client.js';
 import { redactPocketBaseHost } from '../../api/client.js';
+import { McpE2eeError } from '../../e2ee/crypto.js';
 import { VERSION } from '../../version.js';
 import type { McpToolResponse } from './types.js';
 
@@ -56,11 +57,11 @@ export async function handleValidateConfig(config: GsdConfig): Promise<McpToolRe
       status: 'success',
       details: `Successfully fetched ${tasks.length} tasks`,
     });
-  } catch {
+  } catch (error) {
     checks.push({
       name: 'Task Access',
       status: 'error',
-      details: 'Failed to fetch tasks',
+      details: error instanceof McpE2eeError ? error.message : 'Failed to fetch tasks',
     });
   }
 
@@ -129,6 +130,7 @@ npx cache.
 **Configuration Requirements:**
 - GSD_POCKETBASE_URL - PocketBase server URL (e.g., https://api.vinny.io)
 - GSD_AUTH_TOKEN - PocketBase auth token from browser session
+- GSD_ENCRYPTION_KEY_FILE - (Required only for end-to-end encrypted accounts) Path to mode-0600 key JSON written by \`gsd-mcp-server --setup\` or exported from GSD Settings → Cloud Sync
 
 **Claude Desktop Config Location:**
 - macOS: ~/Library/Application Support/Claude/claude_desktop_config.json
@@ -175,6 +177,11 @@ function buildTroubleshootingHelpSection(): string {
 - Check internet connection
 - Verify GSD_POCKETBASE_URL is correct
 - Ensure PocketBase server is running
+
+**End-to-End Encryption key errors (missing key / key rotated / permissions):**
+- Run \`gsd-mcp-server --setup\` to create or refresh \`~/.config/gsd-mcp-server/e2ee-key.json\` (mode 0600)
+- After rotating your encryption key in GSD, replace your key file (no restart needed) or re-run \`--setup\`
+- On macOS/Linux, ensure the key file is owner-only: \`chmod 600 ~/.config/gsd-mcp-server/e2ee-key.json\`
 
 **For more help:**
 - Run: \`gsd-mcp-server --validate\`

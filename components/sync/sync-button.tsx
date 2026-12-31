@@ -1,10 +1,16 @@
 "use client";
 
+import { useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { toast } from 'sonner';
 import { useSync } from '@/lib/hooks/use-sync';
+import {
+  getRuntimeE2eeSnapshot,
+  isRuntimeE2eePaused,
+  subscribeRuntimeE2eeSnapshot,
+} from '@/lib/sync/e2ee-runtime';
 import { SyncAuthDialog } from '@/components/sync/sync-auth-dialog';
 import { useSyncDialogState } from '@/components/sync/open-sync-event';
 import { SYNC_TOAST_DURATION } from '@/lib/constants/sync';
@@ -17,6 +23,7 @@ import {
   XCircleIcon,
   AlertCircleIcon,
   ClockIcon,
+  LockIcon,
 } from 'lucide-react';
 
 function getIconComponent(type: IconType) {
@@ -74,15 +81,56 @@ function SyncStatusOverlays({
   );
 }
 
+function useIsE2eeSyncPaused(isEnabled: boolean): boolean {
+  const snapshot = useSyncExternalStore(
+    subscribeRuntimeE2eeSnapshot,
+    getRuntimeE2eeSnapshot,
+    getRuntimeE2eeSnapshot,
+  );
+  return isEnabled && isRuntimeE2eePaused(snapshot.state);
+}
+
+function notifyE2eeLocked(): void {
+  toast('Encrypted sync is paused. Open Settings → Sync to unlock your vault.', {
+    duration: SYNC_TOAST_DURATION.MEDIUM,
+  });
+}
+
+function SyncButtonTooltip(props: {
+  isE2eePaused: boolean; isSyncing: boolean; tooltip: string; iconType: IconType;
+  hasAuthError: boolean; isEnabled: boolean; pendingCount: number; retryCountdown: number | null;
+  status: string; error: string | null; onSync: () => void;
+}) {
+  const icon = props.isE2eePaused
+    ? <LockIcon className="h-5 w-5 text-status-blocked" />
+    : getIconComponent(props.iconType);
+  const label = props.isE2eePaused ? 'Encrypted sync locked — open Settings to unlock' : props.tooltip;
+  return (
+    <TooltipProvider delayDuration={300}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button variant="ghost" onClick={props.onSync} disabled={props.isSyncing} className="relative h-12 w-12 p-0" aria-label={label} data-testid="sync-button">
+            {icon}
+            <SyncStatusOverlays hasAuthError={props.hasAuthError} isEnabled={props.isEnabled} pendingCount={props.pendingCount} retryCountdown={props.retryCountdown} />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>
+          <p>{props.tooltip}</p>
+          {props.status === 'error' && props.error && <p className="mt-1 text-xs text-status-overdue-ink">{props.error}</p>}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
+}
+
 export function SyncButton() {
   const { sync, isSyncing, status, error, isEnabled, nextRetryAt, pendingCount: queued, healthReport } = useSync();
   const [authDialogOpen, setAuthDialogOpen] = useSyncDialogState();
+  const isE2eePaused = useIsE2eeSyncPaused(isEnabled);
 
   useSyncHealth({
     healthReport,
     onHealthIssue: ({ id, message, action, duration }) => {
-      // The stable `id` lets sonner replace a recurring health toast in place
-      // instead of stacking duplicates (e.g. after a wake-from-sleep burst).
       toast(message, {
         id,
         duration,
@@ -101,10 +149,7 @@ export function SyncButton() {
     onAuthError: (message, _action, duration) => {
       toast(message, {
         duration,
-        action: {
-          label: 'Re-login',
-          onClick: () => setAuthDialogOpen(true),
-        },
+        action: { label: 'Re-login', onClick: () => setAuthDialogOpen(true) },
       });
     },
   });
@@ -114,58 +159,30 @@ export function SyncButton() {
       setAuthDialogOpen(true);
       return;
     }
-
     if (hasAuthError) {
-      toast('Please re-login to continue syncing', {
-        duration: SYNC_TOAST_DURATION.MEDIUM,
-      });
+      toast('Please re-login to continue syncing', { duration: SYNC_TOAST_DURATION.MEDIUM });
       setAuthDialogOpen(true);
       return;
     }
-
-    // sync() returns the result directly — no stale closure.
-    // Toasts are handled by fullSync() via notifications.ts; no duplicate toast here.
+    if (isE2eePaused) {
+      notifyE2eeLocked();
+      return;
+    }
     await sync();
   }
 
-  function handleAuthSuccess() {
-    setAuthDialogOpen(false);
-  }
   return (
     <>
-      <TooltipProvider delayDuration={300}>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              onClick={handleSync}
-              disabled={isSyncing}
-              className="relative h-12 w-12 p-0"
-              aria-label={tooltip}
-              data-testid="sync-button"
-            >
-              {getIconComponent(iconType)}
-              <SyncStatusOverlays
-                hasAuthError={hasAuthError}
-                isEnabled={isEnabled}
-                pendingCount={pendingCount}
-                retryCountdown={retryCountdown}
-              />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>
-            <p>{tooltip}</p>
-            {status === 'error' && error && (
-              <p className="mt-1 text-xs text-status-overdue-ink">{error}</p>
-            )}
-          </TooltipContent>
-        </Tooltip>
-      </TooltipProvider>
-
+      <SyncButtonTooltip
+        isE2eePaused={isE2eePaused} isSyncing={isSyncing} tooltip={tooltip} iconType={iconType}
+        hasAuthError={hasAuthError} isEnabled={isEnabled} pendingCount={pendingCount}
+        retryCountdown={retryCountdown} status={status} error={error} onSync={handleSync}
+      />
       <SyncAuthDialog
         isOpen={authDialogOpen}
         onClose={() => setAuthDialogOpen(false)}
-        onSuccess={handleAuthSuccess} syncEnabled={isEnabled}
+        onSuccess={() => setAuthDialogOpen(false)}
+        syncEnabled={isEnabled}
       />
     </>
   );

@@ -8,6 +8,24 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { EventSource } from 'eventsource';
 import PocketBase from 'pocketbase';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+  deriveVaultAuthProof,
+  encodeBase64Url,
+  encryptTaskPayload,
+  decryptTaskPayload,
+} from '../../e2ee/crypto.js';
+import {
+  buildKeyFilePayloadFromDek,
+  resetMcpE2eeCache,
+  writeMcpKeyFile,
+  type McpVaultRecord,
+} from '../../e2ee/vault.js';
+import { clearPocketBase } from '../../pocketbase-client.js';
+import { resetTaskCache } from '../../cache.js';
+import { listTasks } from '../../tools/list-tasks.js';
+import { getSyncStatus, getTaskStats } from '../../tools/sync-status.js';
+import { createTask, deleteTask, updateTask } from '../../write-ops/task-operations.js';
+import type { GsdConfig } from '../../types.js';
 
 type PipedProcess = ChildProcessByStdio<null, Readable, Readable>;
 
@@ -575,6 +593,203 @@ describeSystem('PocketBase 0.40.4 live E2EE lifecycle, rotation & Docker E2EE-on
     const delAcct = await apiJson(pbUrl, 'DELETE', '/api/gsd/account', token2);
     expect(delAcct.status).toBe(204);
     expect((await apiJson(pbUrl, 'GET', '/api/gsd/e2ee/vault', token2)).status).toBe(401);
+  }, 30_000);
+
+  it('runs real MCP server CRUD, dependency cleanup, stats, and live key-file swap across DEK rotation against PocketBase 0.40.4', async () => {
+    clearPocketBase();
+    resetMcpE2eeCache();
+    resetTaskCache();
+
+    const adminPb = new PocketBase(pbUrl);
+    await adminPb.collection('_superusers').authWithPassword(ADMIN_EMAIL, ADMIN_PASSWORD);
+    const userEmail = `mcp-e2ee-${randomUUID()}@example.test`;
+    const userRec = await adminPb.collection('users').create({
+      email: userEmail,
+      password: USER_PASSWORD,
+      passwordConfirm: USER_PASSWORD,
+      verified: true,
+    });
+    const userPb = new PocketBase(pbUrl);
+    const authRes = await userPb.collection('users').authWithPassword(userEmail, USER_PASSWORD);
+    const token = authRes.token;
+    const userId = userRec.id;
+
+    // Create active E2EE vault with real DEK #1 and real vault auth proof.
+    const vaultUuid = randomUUID();
+    const dek1 = randomBytes(32);
+    const authSalt1 = randomBytes(32);
+    const proof1 = deriveVaultAuthProof(dek1, {
+      vaultAuthSalt: authSalt1,
+      userId,
+      vaultUuid,
+      keyVersion: 1,
+      vaultVersion: 1,
+    });
+    const createVaultRes = await apiJson(pbUrl, 'POST', '/api/gsd/e2ee/vault', token, {
+      vault_uuid: vaultUuid,
+      kdf: 'pbkdf2-sha256',
+      kdf_params: { iterations: 600_000 },
+      kdf_salt: encodeBase64Url(randomBytes(32)),
+      recovery_salt: encodeBase64Url(randomBytes(32)),
+      vault_auth_salt: encodeBase64Url(authSalt1),
+      wrapped_dek_passphrase: encodeBase64Url(randomBytes(60)),
+      wrapped_dek_recovery: encodeBase64Url(randomBytes(60)),
+      vault_auth_hash: proof1.hashHex,
+      device_id: 'mcp-live-test',
+    });
+    expect(createVaultRes.status, JSON.stringify(createVaultRes.data)).toBe(201);
+    const vault1 = createVaultRes.data.vault as unknown as McpVaultRecord;
+    expect(vault1.state).toBe('active');
+
+    const keyFile = join(rootDir, 'mcp-e2ee-live-key.json');
+    writeMcpKeyFile(keyFile, buildKeyFilePayloadFromDek(userId, vault1, dek1));
+    const mcpConfig: GsdConfig = {
+      pocketBaseUrl: pbUrl,
+      authToken: token,
+      encryptionKeyFile: keyFile,
+    };
+
+    const secretMarker = `MCP_LIVE_E2EE_SECRET_${randomUUID()}`;
+    const blocker = await createTask(mcpConfig, {
+      title: secretMarker,
+      description: 'Stored only as AES-256-GCM ciphertext in PocketBase',
+      urgent: true,
+      important: true,
+    });
+    const dependent = await createTask(mcpConfig, {
+      title: 'Follow-up after secret',
+      urgent: false,
+      important: true,
+      dependencies: [blocker.task.id],
+    });
+
+    const syncStatus = await getSyncStatus(mcpConfig);
+    expect(syncStatus).toEqual({ healthy: true, taskCount: 2, lastSyncAt: null, encrypted: true });
+    const stats = await getTaskStats(mcpConfig);
+    expect(stats).toMatchObject({ totalTasks: 2, activeTasks: 2, completedTasks: 0 });
+
+    const listed = await listTasks(mcpConfig);
+    expect(listed.map((t) => t.title).sort()).toEqual(['Follow-up after secret', secretMarker].sort());
+
+    const updated = await updateTask(mcpConfig, { id: dependent.task.id, title: 'Follow-up updated' });
+    expect(updated.task.title).toBe('Follow-up updated');
+
+    // Delete blocker -> dependent gets re-encrypted without blocker dependency!
+    const deleted = await deleteTask(mcpConfig, blocker.task.id, { dryRun: false });
+    expect(deleted.partial).toBe(false);
+    expect(deleted.dependenciesCleaned).toBe(1);
+    const surviving = await listTasks(mcpConfig);
+    expect(surviving).toHaveLength(1);
+    expect(surviving[0]!.dependencies).toEqual([]);
+
+    // Rotate DEK (v1 -> v2) on the live server!
+    const dek2 = randomBytes(32);
+    const authSalt2 = randomBytes(32);
+    const nextOldProof = deriveVaultAuthProof(dek1, {
+      vaultAuthSalt: authSalt1,
+      userId,
+      vaultUuid,
+      keyVersion: 1,
+      vaultVersion: 2,
+    });
+    const pendingProof = deriveVaultAuthProof(dek2, {
+      vaultAuthSalt: authSalt2,
+      userId,
+      vaultUuid,
+      keyVersion: 2,
+      vaultVersion: 2,
+    });
+    const postFinProof = deriveVaultAuthProof(dek2, {
+      vaultAuthSalt: authSalt2,
+      userId,
+      vaultUuid,
+      keyVersion: 2,
+      vaultVersion: 3,
+    });
+
+    const rotStart = await apiJson(pbUrl, 'POST', '/api/gsd/e2ee/rotation/start', token, {
+      expected_vault_version: 1,
+      auth_proof: proof1.proofBase64Url,
+      next_auth_hash: nextOldProof.hashHex,
+      pending_key_version: 2,
+      pending_passphrase_version: 2,
+      pending_recovery_version: 2,
+      pending_kdf: 'pbkdf2-sha256',
+      pending_kdf_params: { iterations: 600_000 },
+      pending_kdf_salt: encodeBase64Url(randomBytes(32)),
+      pending_recovery_salt: encodeBase64Url(randomBytes(32)),
+      pending_vault_auth_salt: encodeBase64Url(authSalt2),
+      pending_wrapped_dek_passphrase: encodeBase64Url(randomBytes(60)),
+      pending_wrapped_dek_recovery: encodeBase64Url(randomBytes(60)),
+      pending_vault_auth_hash: pendingProof.hashHex,
+      device_id: 'mcp-live-rotator',
+    });
+    expect(rotStart.status, JSON.stringify(rotStart.data)).toBe(200);
+
+    // While rotating, MCP listTasks must fail closed with vault_rotating!
+    await expect(listTasks(mcpConfig)).rejects.toMatchObject({ code: 'vault_rotating' });
+
+    // Drain & re-encrypt the surviving row with real dek2 -> finalize rotation!
+    const rotSrc = await apiJson(pbUrl, 'GET', '/api/gsd/e2ee/rotation/source?perPage=100', token);
+    const rows = rotSrc.data.items as Array<Record<string, unknown>>;
+    expect(rows).toHaveLength(1);
+    const row = rows[0]!;
+    const plainPayload = decryptTaskPayload(
+      dek1,
+      {
+        owner: userId,
+        taskId: String(row.task_id),
+        clientUpdatedAt: String(row.client_updated_at),
+        encVersion: 1,
+        keyVersion: 1,
+      },
+      String(row.ciphertext),
+    );
+    const newCt = encryptTaskPayload(
+      dek2,
+      {
+        owner: userId,
+        taskId: String(row.task_id),
+        clientUpdatedAt: String(row.client_updated_at),
+        encVersion: 1,
+        keyVersion: 2,
+      },
+      plainPayload,
+    );
+    const batchRes = await apiJson(pbUrl, 'POST', '/api/gsd/e2ee/rotation/batch', token, {
+      device_id: 'mcp-live-rotator',
+      items: [{
+        task_id: String(row.task_id),
+        expected_version: String(row.client_updated_at),
+        key_version: 2,
+        ciphertext: newCt,
+      }],
+    });
+    expect(batchRes.status, JSON.stringify(batchRes.data)).toBe(200);
+
+    const finRes = await apiJson(pbUrl, 'POST', '/api/gsd/e2ee/rotation/finalize', token, {
+      expected_vault_version: 2,
+      pending_auth_proof: pendingProof.proofBase64Url,
+      next_new_auth_hash: postFinProof.hashHex,
+    });
+    expect(finRes.status, JSON.stringify(finRes.data)).toBe(200);
+    const vault2 = finRes.data.vault as unknown as McpVaultRecord;
+
+    // Old v1 key file on disk -> key_rotated; replace file on disk -> live hot-reload without restart!
+    await expect(listTasks(mcpConfig)).rejects.toMatchObject({ code: 'key_rotated' });
+    writeMcpKeyFile(keyFile, buildKeyFilePayloadFromDek(userId, vault2, dek2));
+    const afterSwap = await listTasks(mcpConfig);
+    expect(afterSwap).toHaveLength(1);
+    expect(afterSwap[0]!.title).toBe('Follow-up updated');
+
+    // Confirm raw SQLite data.db never contains the plaintext secret marker!
+    const dbBytes = readFileSync(join(pbDataDir, 'data.db'));
+    expect(dbBytes.includes(Buffer.from(secretMarker))).toBe(false);
+    expect(dbBytes.includes(Buffer.from('Follow-up updated'))).toBe(false);
+
+    clearPocketBase();
+    resetMcpE2eeCache();
+    resetTaskCache();
   }, 30_000);
 
   it('boots cleanly in GSD_E2EE_ONLY=true mode without GSD_TASKS_ENC_KEY and blocks plaintext tasks with 403', async () => {

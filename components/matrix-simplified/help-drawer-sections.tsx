@@ -224,6 +224,12 @@ function SyncSection({ onClose }: CloseProps) {
         You stay signed in as long as you open GSD at least once every 30 days. Signing out keeps the tasks in this
         browser.
       </Para>
+      <Para muted>
+        If your account uses end-to-end encryption, tasks are encrypted on your device before syncing. A lock icon
+        on the cloud button means this browser needs your passphrase or Recovery Key in{" "}
+        <HelpLink href={ROUTES.SETTINGS} onClose={onClose}>Settings</HelpLink> to resume syncing. Keep your Recovery
+        Key safe — GSD cannot reset a forgotten encryption passphrase.
+      </Para>
     </Section>
   );
 }

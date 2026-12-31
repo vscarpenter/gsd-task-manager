@@ -11,6 +11,7 @@ import { SyncDangerZone } from "./sync-danger-zone";
 import { SyncAccountRow } from "./sync-account-row";
 import { SyncAuthTokenRow } from "./sync-auth-token-row";
 import { FailedSyncOperations } from "./failed-sync-operations";
+import { SyncE2eeSection } from "./e2ee/sync-e2ee-section";
 
 const logger = createLogger("UI");
 
@@ -170,5 +171,5 @@ export function SyncSettings({
 }
 
 function SyncAccountControls() {
-	return <><SyncAccountRow /><SyncAuthTokenRow /><FailedSyncOperations /></>;
+	return <><SyncAccountRow /><SyncE2eeSection /><SyncAuthTokenRow /><FailedSyncOperations /></>;
 }

@@ -151,6 +151,12 @@ const pb = {
       }
       return options?.method === 'DELETE' ? tasks.delete(id) : tasks.update(id, options?.body?.data ?? {});
     }
+    if (path === '/api/gsd/e2ee/vault') {
+      if (state.refused) {
+        throw Object.assign(new Error('The request requires valid record authorization token.'), { status: 401 });
+      }
+      return { hasVault: false, enrollEnabled: false, accountMode: 'legacy_opt_in', vault: null };
+    }
     if (path !== AUTH_REFRESH_PATH) throw new Error(`Unexpected request: ${path}`);
     return authRefreshAnswer();
   },

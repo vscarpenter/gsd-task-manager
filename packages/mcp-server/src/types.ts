@@ -3,6 +3,9 @@ import { z } from 'zod';
 export interface GsdConfig {
   pocketBaseUrl: string;
   authToken: string;
+  encryptionKeyFile?: string;
+  encryptionKey?: string;
+  encryptionPassphrase?: string;
 }
 
 // PocketBase task record (snake_case, as stored in PB)
@@ -107,6 +110,7 @@ export type SyncStatus = {
   healthy: boolean;
   taskCount: number;
   lastSyncAt: string | null;
+  encrypted?: boolean;
 };
 
 export interface TaskStats {

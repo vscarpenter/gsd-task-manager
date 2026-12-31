@@ -467,6 +467,16 @@ async function prepareImport(payload: ImportablePayload, mode: "replace" | "merg
   return parsed;
 }
 
+import { isRuntimeReplaceImportBlocked } from "@/lib/sync/e2ee-runtime";
+
+function assertReplaceModeAllowed(mode: "replace" | "merge", syncEnabled: boolean): void {
+  if (mode === "replace" && syncEnabled && isRuntimeReplaceImportBlocked()) {
+    throw new Error(
+      "Unlock your encrypted sync vault (or finish key migration/rotation) before replacing all tasks.",
+    );
+  }
+}
+
 export async function importTasks(payload: ImportablePayload, mode: "replace" | "merge" = "replace"): Promise<void> {
   const db = getDb();
   const parsed = await prepareImport(payload, mode);
@@ -480,6 +490,7 @@ export async function importTasks(payload: ImportablePayload, mode: "replace" | 
     importTransactionTables(db),
     async () => {
       const syncEnabled = (await getSyncConfig())?.enabled ?? false;
+      assertReplaceModeAllowed(mode, syncEnabled);
       // Replace is a new local decision, so old snapshots cannot replay over it.
       const superseded = mode === "replace" ? await db.syncQueue.toArray() : [];
       if (mode === "replace") await db.syncQueue.clear();

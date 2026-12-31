@@ -55,10 +55,13 @@ function pbRecord(
   };
 }
 
-function conditionalSend(path: string, options: { method: string; body: { data: Record<string, unknown> } }) {
+function conditionalSend(path: string, options: { method: string; body?: { data: Record<string, unknown> } }) {
+  if (path === '/api/gsd/e2ee/vault') {
+    return { hasVault: false, enrollEnabled: false, accountMode: 'legacy_opt_in', vault: null };
+  }
   const id = path.split('/').pop()!;
   const tasks = pbClient.getPocketBase(config).collection('tasks');
-  return options.method === 'DELETE' ? tasks.delete(id) : tasks.update(id, options.body.data);
+  return options.method === 'DELETE' ? tasks.delete(id) : tasks.update(id, options.body!.data);
 }
 
 beforeEach(() => {

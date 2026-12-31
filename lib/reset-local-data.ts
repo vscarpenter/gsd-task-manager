@@ -7,6 +7,7 @@
 import Dexie from "dexie";
 import { getDb } from "@/lib/db";
 import { getSyncConfig } from "@/lib/sync/config";
+import { clearRuntimeE2eeSession } from "@/lib/sync/e2ee-runtime";
 import { createLogger } from "@/lib/logger";
 import { resetWeeklySweepState } from "@/lib/preferences/weekly-sweep";
 import { SYNC_CONFIG } from "@/lib/constants/sync";
@@ -121,6 +122,7 @@ async function deleteDatabase(db: GsdDatabase): Promise<void> {
  * clear and the database delete fail, and then errors name both.
  */
 export async function wipeLocalData(): Promise<LocalDataWipeResult> {
+	clearRuntimeE2eeSession();
 	const result = await wipeIndexedDb();
 	// Per-device sweep state lives outside IndexedDB, so the table clear can't reach it.
 	try {

@@ -4,6 +4,16 @@ import type { GsdConfig } from '../tools.js';
 import { getSyncStatus, listTasks } from '../tools.js';
 import { redactPocketBaseHost } from '../api/client.js';
 import { isSafePocketBaseUrl, UNSAFE_POCKETBASE_URL_MESSAGE } from '../server/config.js';
+import { requireUsersPrincipal } from '../pocketbase-client.js';
+import {
+  buildKeyFilePayloadFromDek,
+  defaultMcpKeyFilePath,
+  fetchMcpVaultStatus,
+  readValidatedMcpKeyFile,
+  resolveAccountEncryption,
+  unwrapDekFromCredential,
+  writeMcpKeyFile,
+} from '../e2ee/vault.js';
 import { prompt, promptPassword, getClaudeConfigPath } from './index.js';
 import { getSetupArtifactPath, removeSetupArtifact } from './setup-artifact.js';
 
@@ -41,7 +51,9 @@ async function validateConnectivity(pbUrl: string): Promise<boolean> {
   }
 }
 
-async function configureAuthentication(pbUrl: string): Promise<string> {
+async function configureAuthentication(
+  pbUrl: string
+): Promise<{ authToken: string; encrypted: boolean }> {
   console.log('Step 2/4: Authentication Token');
   console.log('Visit the GSD app and sign in to Cloud Sync');
   console.log('Copy your token from: Settings → Cloud Sync → Copy auth token');
@@ -60,9 +72,9 @@ async function configureAuthentication(pbUrl: string): Promise<string> {
       throw new Error('PocketBase authentication or health validation failed');
     }
     console.log('✓ Success!');
-    console.log(`  Tasks in PocketBase: ${status.taskCount}`);
+    console.log(`  Tasks in PocketBase: ${status.taskCount}${status.encrypted ? ' (end-to-end encrypted)' : ''}`);
     console.log();
-    return authToken;
+    return { authToken, encrypted: Boolean(status.encrypted) };
   } catch {
     console.log('✗ Token validation failed');
     console.log('\nPlease check your token and try again.');
@@ -70,10 +82,70 @@ async function configureAuthentication(pbUrl: string): Promise<string> {
   }
 }
 
-async function testTaskAccess(pbUrl: string, authToken: string): Promise<void> {
+async function importExportedKeyFile(
+  baseConfig: GsdConfig,
+  keyFilePath: string
+): Promise<string> {
+  const exportedPath = (await prompt('Path to exported MCP key JSON')).trim();
+  const payload = readValidatedMcpKeyFile(exportedPath);
+  // Validate the key file against the live vault commitment before saving.
+  await resolveAccountEncryption({ ...baseConfig, encryptionKeyFile: exportedPath });
+  if (exportedPath !== keyFilePath) {
+    writeMcpKeyFile(keyFilePath, payload);
+  }
+  console.log(`✓ Encryption key validated and saved to ${keyFilePath} (mode 0600)\n`);
+  return keyFilePath;
+}
+
+async function configureEncryptionKey(pbUrl: string, authToken: string): Promise<string> {
+  console.log('End-to-End Encryption Setup');
+  console.log('This account uses client-side end-to-end encryption.');
+  console.log('  p - Passphrase  |  r - 56-char Recovery Key  |  f - Exported key JSON');
+
+  const method = (await prompt('Unlock method [p/r/f]', 'p')).trim().toLowerCase();
+  const baseConfig: GsdConfig = { pocketBaseUrl: pbUrl, authToken };
+  const vaultStatus = await fetchMcpVaultStatus(baseConfig);
+  if (!vaultStatus.hasVault || !vaultStatus.vault) {
+    throw new Error('Expected an active encryption vault for this account.');
+  }
+  const keyFilePath = defaultMcpKeyFilePath();
+  if (method.startsWith('f')) return importExportedKeyFile(baseConfig, keyFilePath);
+
+  const { ownerId } = await requireUsersPrincipal(baseConfig);
+  const secret = method.startsWith('r')
+    ? await promptPassword('Paste 56-character Recovery Key')
+    : await promptPassword('Enter encryption passphrase');
+  if (!secret) {
+    console.log('✗ Encryption credential is required for an encrypted account.');
+    process.exit(1);
+  }
+
+  const dekBytes = unwrapDekFromCredential(
+    ownerId,
+    vaultStatus.vault,
+    method.startsWith('r') ? { recoveryKey: secret } : { passphrase: secret }
+  );
+  try {
+    writeMcpKeyFile(keyFilePath, buildKeyFilePayloadFromDek(ownerId, vaultStatus.vault, dekBytes));
+  } finally {
+    dekBytes.fill(0);
+  }
+  console.log(`✓ Encryption key saved to ${keyFilePath} (mode 0600)\n`);
+  return keyFilePath;
+}
+
+async function testTaskAccess(
+  pbUrl: string,
+  authToken: string,
+  encryptionKeyFile?: string
+): Promise<void> {
   process.stdout.write('Testing task access... ');
   try {
-    const config: GsdConfig = { pocketBaseUrl: pbUrl, authToken };
+    const config: GsdConfig = {
+      pocketBaseUrl: pbUrl,
+      authToken,
+      ...(encryptionKeyFile ? { encryptionKeyFile } : {}),
+    };
     const tasks = await listTasks(config);
     console.log(`✓ Success! (Found ${tasks.length} tasks)`);
   } catch {
@@ -89,17 +161,23 @@ async function testTaskAccess(pbUrl: string, authToken: string): Promise<void> {
  * config into Claude Desktop; the file is removed automatically the first
  * time the MCP server starts with valid env config.
  */
-function writeConfigurationFile(pbUrl: string, authToken: string): string {
+function writeConfigurationFile(
+  pbUrl: string,
+  authToken: string,
+  encryptionKeyFile?: string
+): string {
   const artifactPath = getSetupArtifactPath();
+  const env: Record<string, string> = {
+    GSD_POCKETBASE_URL: pbUrl,
+    GSD_AUTH_TOKEN: authToken,
+    ...(encryptionKeyFile ? { GSD_ENCRYPTION_KEY_FILE: encryptionKeyFile } : {}),
+  };
   const configJson = {
     mcpServers: {
       'gsd-tasks': {
         command: process.execPath,
         args: [MCP_ENTRYPOINT],
-        env: {
-          GSD_POCKETBASE_URL: pbUrl,
-          GSD_AUTH_TOKEN: authToken,
-        },
+        env,
       },
     },
   };
@@ -121,8 +199,12 @@ function writeConfigurationFile(pbUrl: string, authToken: string): string {
  * only a redacted preview to the terminal so the token never lives in
  * scrollback, screenshots, or shell history.
  */
-function displayConfiguration(pbUrl: string, authToken: string): void {
-  const configPath = writeConfigurationFile(pbUrl, authToken);
+function displayConfiguration(
+  pbUrl: string,
+  authToken: string,
+  encryptionKeyFile?: string
+): void {
+  const configPath = writeConfigurationFile(pbUrl, authToken, encryptionKeyFile);
   const tokenPreview = `[REDACTED: ${authToken.length} characters]`;
 
   console.log('Step 3/4: Generated Configuration');
@@ -139,6 +221,7 @@ function displayConfiguration(pbUrl: string, authToken: string): void {
             env: {
               GSD_POCKETBASE_URL: redactPocketBaseHost(pbUrl),
               GSD_AUTH_TOKEN: `<see ${configPath}>  // ${tokenPreview}`,
+              ...(encryptionKeyFile ? { GSD_ENCRYPTION_KEY_FILE: encryptionKeyFile } : {}),
             },
           },
         },
@@ -150,7 +233,7 @@ function displayConfiguration(pbUrl: string, authToken: string): void {
   console.log();
 }
 
-function displayNextSteps(): void {
+function displayNextSteps(encryptionKeyFile?: string): void {
   const artifactPath = getSetupArtifactPath();
   console.log('Step 4/4: Next Steps');
   console.log(`1. Open the generated file in a trusted editor: ${artifactPath}`);
@@ -163,7 +246,12 @@ function displayNextSteps(): void {
   console.log(
     'The generated file is deleted automatically the first time the MCP server starts.'
   );
-  console.log(`To remove it sooner:  rm ${artifactPath}`);
+  if (encryptionKeyFile) {
+    console.log(
+      `Keep your encryption key file (${encryptionKeyFile}) — the MCP server reads it at runtime.`
+    );
+  }
+  console.log(`To remove the setup snippet sooner:  rm ${artifactPath}`);
   console.log();
   console.log(`✓ Setup complete! Need help? Run: ${process.execPath} ${MCP_ENTRYPOINT} --help`);
 }
@@ -192,14 +280,17 @@ Welcome! This wizard will help you configure the MCP server for Claude Desktop.
     await validateConnectivity(pbUrl);
     console.log();
 
-    const authToken = await configureAuthentication(pbUrl);
+    const { authToken, encrypted } = await configureAuthentication(pbUrl);
+    const encryptionKeyFile = encrypted
+      ? await configureEncryptionKey(pbUrl, authToken)
+      : undefined;
 
-    await testTaskAccess(pbUrl, authToken);
+    await testTaskAccess(pbUrl, authToken, encryptionKeyFile);
     console.log();
 
-    displayConfiguration(pbUrl, authToken);
+    displayConfiguration(pbUrl, authToken, encryptionKeyFile);
 
-    displayNextSteps();
+    displayNextSteps(encryptionKeyFile);
   } catch {
     // Best-effort cleanup so a partial setup does not leave a token at rest.
     removeSetupArtifact();
