@@ -27,24 +27,37 @@ function checkedPatch(data, record) {
   return data;
 }
 
-function conditionalWrite(e, operation) {
+function conditionalWrite(e, operation, guardFn) {
   const body = e.requestInfo().body;
   if (!body || typeof body.expected_version !== "string" || body.expected_version.length > 64) {
     throw new BadRequestError("An expected task version is required.");
   }
-  e.app.runInTransaction((txApp) => {
-    const record = txApp.findRecordById("tasks", e.request.pathValue("id"));
-    if (record.getString("owner") !== e.auth.id) throw new NotFoundError();
-    if (record.getString("client_updated_at") !== body.expected_version) {
-      throw new ApiError(412, "Task changed; refresh and retry.");
+  let guardErr = null;
+  const fail = (status, message, data) => {
+    guardErr = { status, message, data: data || {} };
+    throw new ApiError(status, message);
+  };
+  try {
+    e.app.runInTransaction((txApp) => {
+      if (typeof guardFn === "function") guardFn(txApp, e.auth.id, fail);
+      const record = txApp.findRecordById("tasks", e.request.pathValue("id"));
+      if (record.getString("owner") !== e.auth.id) throw new NotFoundError();
+      if (record.getString("client_updated_at") !== body.expected_version) {
+        throw new ApiError(412, "Task changed; refresh and retry.");
+      }
+      if (operation === "delete") txApp.delete(record);
+      else {
+        record.load(checkedPatch(body.data, record));
+        // save validates fields and runs the encryption/realtime hooks.
+        txApp.save(record);
+      }
+    });
+  } catch (err) {
+    if (guardErr) {
+      return e.json(guardErr.status, { status: guardErr.status, message: guardErr.message, data: guardErr.data });
     }
-    if (operation === "delete") txApp.delete(record);
-    else {
-      record.load(checkedPatch(body.data, record));
-      // save validates fields and runs the encryption/realtime hooks.
-      txApp.save(record);
-    }
-  });
+    throw err;
+  }
   return e.noContent(204);
 }
 

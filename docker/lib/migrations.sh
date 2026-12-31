@@ -23,6 +23,30 @@ gsd_install_state() {
     fi
 }
 
+# Print the number of rows in the legacy `tasks` table in $1 (0 when data.db or
+# `tasks` does not exist). Fails closed when data.db exists but cannot be read.
+gsd_tasks_row_count() {
+    gsd_db="$1/data.db"
+    if [ ! -f "$gsd_db" ]; then
+        echo 0
+        return 0
+    fi
+    if ! gsd_has_tasks="$(sqlite3 "$gsd_db" \
+        "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'tasks';")"; then
+        echo "[gsd] FATAL: cannot read $gsd_db; refusing to inspect tasks row count" >&2
+        return 1
+    fi
+    if [ "$gsd_has_tasks" != "1" ]; then
+        echo 0
+        return 0
+    fi
+    if ! gsd_rows="$(sqlite3 "$gsd_db" "SELECT COUNT(*) FROM tasks;")"; then
+        echo "[gsd] FATAL: cannot count rows in tasks table" >&2
+        return 1
+    fi
+    echo "$gsd_rows"
+}
+
 # Build the fresh-install migration set in $3: every migration in $1, then the
 # files in $2 copied over it so same-named ones are replaced. No file names are
 # listed here, so a migration added later reaches fresh installs automatically.

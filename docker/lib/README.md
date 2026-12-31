@@ -7,6 +7,7 @@ This directory holds one POSIX shell library, `migrations.sh`. The container ent
 ## Interface
 
 - `migrations.sh:gsd_install_state <pb_data_dir>`: prints `fresh` or `existing`. It prints `existing` only when `<pb_data_dir>/data.db` has a table named `tasks`. It returns 1 when `sqlite3` cannot read the database.
+- `migrations.sh:gsd_tasks_row_count <pb_data_dir>`: prints `0` when `<pb_data_dir>/data.db` or the `tasks` table is absent, or the exact integer row count of `tasks`. Fails closed (returns 1) when `sqlite3` cannot read an existing `data.db` or returns a non-numeric count.
 - `migrations.sh:gsd_build_fresh_migrations <shipped_dir> <fresh_overlay_dir> <dest_dir>`: copies every `.js` file from the shipped folder, then from the overlay folder, into the destination. It returns the status of the second `cp` (the overlay copy). It does not check the first, so only a caller under `set -e` sees that failure.
 - The file reads no environment variables. It runs no command when sourced.
 

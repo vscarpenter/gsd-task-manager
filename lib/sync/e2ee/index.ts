@@ -1,0 +1,47 @@
+export {
+  E2EE_CONSTANTS,
+  E2EEError,
+  type E2EEErrorCode,
+  type E2EEPin,
+  type EncryptedSubtaskV1,
+  type EncryptedTaskPayloadV1,
+  type EncryptedTimeEntryV1,
+  type NonExtractableDekHandle,
+  type PassphraseWrapAadParams,
+  type Pbkdf2Params,
+  type RecoveryWrapAadParams,
+  type TaskAadParams,
+  type VaultAuthProofParams,
+} from "./constants";
+export {
+  bytesToHex,
+  concatBytes,
+  constantTimeEqual,
+  decodeBase64Url,
+  encodeBase64Url,
+  encodeLP,
+  normalizePassphrase,
+  toBufferSource,
+  utf8Decode,
+  utf8Encode,
+} from "./encoding";
+export { padPlaintext, unpadPlaintext } from "./padding";
+export { formatRecoveryKey, generateRecoveryKey, parseRecoveryKey } from "./recovery-key";
+export {
+  buildPassphraseWrapAad,
+  buildRecoveryWrapAad,
+  buildTaskAad,
+  decryptTaskPayload,
+  derivePassphraseKek,
+  deriveRecoveryKek,
+  deriveVaultAuthProof,
+  encryptTaskPayload,
+  generateDek,
+  generateRandomBytes,
+  generateVaultUuid,
+  hkdfSha256,
+  importNonExtractableDek,
+  unwrapDek,
+  validateKdfParams,
+  wrapDek,
+} from "./crypto";

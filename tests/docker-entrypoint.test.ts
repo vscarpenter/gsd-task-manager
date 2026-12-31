@@ -79,6 +79,21 @@ describe("docker-entrypoint.sh TLS mode", () => {
 
     expect(output).toContain("FATAL: TLS_CERT and TLS_KEY are required when TLS_MODE=custom");
   });
+
+  it("rejects missing GSD_TASKS_ENC_KEY when GSD_E2EE_ONLY is unset", () => {
+    const output = runEntrypoint({ GSD_TASKS_ENC_KEY: "" });
+
+    expect(output).toContain("FATAL: GSD_TASKS_ENC_KEY must be set to a 32-character key");
+  });
+
+  it("allows omitting GSD_TASKS_ENC_KEY when GSD_E2EE_ONLY=true and still rejects malformed keys", () => {
+    const allowed = runEntrypoint({ GSD_E2EE_ONLY: "true", GSD_TASKS_ENC_KEY: "" });
+    expect(allowed).not.toContain("FATAL: GSD_TASKS_ENC_KEY");
+    expect(allowed).toContain("[gsd] TLS mode: internal");
+
+    const malformed = runEntrypoint({ GSD_E2EE_ONLY: "true", GSD_TASKS_ENC_KEY: "too-short" });
+    expect(malformed).toContain("FATAL: GSD_TASKS_ENC_KEY must be a 32-character key when set");
+  });
 });
 
 describe("docker-entrypoint.sh process supervision", () => {

@@ -14,6 +14,8 @@
         "docker/pb_hooks/*.js!",
         "docker/pb_migrations/*.js!",
         "docker/pb_fresh_migrations/*.js!",
+        "docker/pb_hosted_migrations/*.js!",
+        "lib/sync/e2ee/index.ts!",
         "lib/top-three.ts!"
       ],
       "project": [

@@ -51,6 +51,9 @@ const STORES_V10 = { ...STORES_V9, syncHistory: "id, timestamp, status, deviceId
 const STORES_V11 = { ...STORES_V10, appPreferences: "id" };
 const STORES_V14 = { ...STORES_V11, syncQueue: SYNC_QUEUE_WITH_STATUS };
 const STORES_V16 = { ...STORES_V14, deletedTasks: DELETED_TASKS };
+const STORES_V17 = { ...STORES_V16, tasks: `${TASKS_V8}, savedAt` };
+const STORES_V18 = { ...STORES_V17, syncQueue: SYNC_QUEUE_WITH_SEQ };
+const STORES_V19 = { ...STORES_V18, encryptionKeys: "ownerId" };
 
 function migrateTaskEnhancements(transaction: Transaction) {
   return transaction.table("tasks").toCollection().modify((task: TaskRecord) => {
@@ -235,13 +238,11 @@ export function registerDatabaseVersions(database: Dexie): void {
   // v16 adds the trash store. No upgrade function: an empty new table needs no
   // backfill, and existing rows in tasks/archivedTasks are untouched by it.
   database.version(16).stores(STORES_V16);
-  database.version(17).stores({ ...STORES_V16, tasks: `${TASKS_V8}, savedAt` });
+  database.version(17).stores(STORES_V17);
   // v18 indexes queue seq so enqueue can read the last sequence without loading
   // every payload. Existing rows have no seq; IndexedDB leaves them out of the
   // index, and getPending still treats a missing seq as 0.
-  database.version(18).stores({
-    ...STORES_V16,
-    tasks: `${TASKS_V8}, savedAt`,
-    syncQueue: SYNC_QUEUE_WITH_SEQ,
-  });
+  database.version(18).stores(STORES_V18);
+  // v19 adds encryptionKeys for non-extractable E2EE CryptoKey handles. Empty new store; no backfill needed.
+  database.version(19).stores(STORES_V19);
 }

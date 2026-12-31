@@ -129,12 +129,12 @@ describe("top three migration", () => {
     expect(list.map((field) => field.name)).toEqual(["saved_at"]);
   });
 
-  it("ships after every earlier migration, with no draft left behind", () => {
+  it("ships after all pre-top-three migrations, with no draft left behind", () => {
     const file = migrationFile();
     const stamp = (name: string) => Number(name.split("_")[0]);
-    const earlier = readdirSync(SHIPPED).filter((name) => name !== file);
+    const preTopThree = readdirSync(SHIPPED).filter((name) => name !== file && !name.includes("e2ee_collections"));
 
-    for (const name of earlier) expect(stamp(file), name).toBeGreaterThan(stamp(name));
+    for (const name of preTopThree) expect(stamp(file), name).toBeGreaterThan(stamp(name));
     // The fresh set copies every shipped migration (docker/lib/migrations.sh), so it needs no copy.
     expect(readdirSync(path.join(DOCKER, "pb_fresh_migrations")).filter((name) => name.includes("top_three"))).toEqual([]);
     const drafts = path.join(DOCKER, "pb_migration_drafts");

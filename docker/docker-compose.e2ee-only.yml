@@ -1,0 +1,12 @@
+# Override for self-hosted E2EE-only deployments with zero rows in the legacy
+# `tasks` table. Disables server-side GSD_TASKS_ENC_KEY and blocks plaintext
+# `tasks` writes fail-closed at the PocketBase hook layer.
+#
+# Usage:
+#   docker compose -f docker/docker-compose.yml -f docker/docker-compose.e2ee-only.yml up -d
+services:
+  gsd:
+    environment:
+      - GSD_E2EE_ONLY=true
+      - GSD_E2EE_ENROLL_ENABLED=true
+      - GSD_TASKS_ENC_KEY=
