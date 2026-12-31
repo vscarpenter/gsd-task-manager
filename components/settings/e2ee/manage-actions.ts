@@ -15,6 +15,7 @@ export interface ManageActionInput {
 	keepLocalOnReset: boolean;
 	revokeOthers: boolean;
 	onProgress: (p: RotationProgress) => void;
+	onRecoveryKeyCreated?: (key: string) => void;
 }
 
 export interface ManageActionOutcome {
@@ -55,6 +56,7 @@ async function runKeyRotation(input: ManageActionInput): Promise<ManageActionOut
 		newPassphrase: input.newPassphrase,
 		revokeOtherDevices: input.revokeOthers,
 		onProgress: input.onProgress,
+		onRecoveryKeyCreated: input.onRecoveryKeyCreated,
 	});
 	toast.success(`Encryption key rotated to v${res.vault.key_version}`);
 	void getSyncCoordinator().requestSync("user");

@@ -239,8 +239,9 @@ function ManageDialogContent({
 	if (form.newRecoveryKey) {
 		return (
 			<div className="space-y-4">
+				{form.error && <p className="text-xs text-status-overdue-ink">{form.error} Save this Recovery Key before closing.</p>}
 				<RecoveryKeyBox recoveryKey={form.newRecoveryKey} acknowledged={form.savedAck} onAcknowledgeChange={form.setSavedAck} />
-				<Button type="button" onClick={form.closeAndReset} disabled={!form.savedAck} className="w-full">Done</Button>
+				<Button type="button" onClick={form.closeAndReset} disabled={form.busy || !form.savedAck} className="w-full">Done</Button>
 			</div>
 		);
 	}
@@ -271,6 +272,7 @@ export function E2eeManageDialog({ kind, ownerId, onClose }: E2eeManageDialogPro
 				kind, ownerId, credential, newPassphrase: form.newPassphrase, confirmNew: form.confirmNew,
 				resetConfirmText: form.resetConfirmText, keepLocalOnReset: form.keepLocalOnReset,
 				revokeOthers: form.revokeOthers, onProgress: form.setProgress,
+				onRecoveryKeyCreated: form.setNewRecoveryKey,
 			});
 			if (outcome.newRecoveryKey) form.setNewRecoveryKey(outcome.newRecoveryKey);
 			form.setBusy(false);

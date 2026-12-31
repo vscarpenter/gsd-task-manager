@@ -66,6 +66,7 @@ async function executeNewRotation(params: {
   revokeOtherDevices: boolean;
   forceTakeover: boolean;
   onProgress?: (p: RotationProgress) => void;
+  onRecoveryKeyCreated?: (recoveryKeyFormatted: string) => void;
 }): Promise<{ vault: VaultRecord; newRecoveryKeyFormatted: string; rotatedCount: number }> {
   const { ownerId, vault, rawOldDek } = params;
   params.onProgress?.({ phase: 'starting', completed: 0, total: 0 });
@@ -78,6 +79,9 @@ async function executeNewRotation(params: {
   });
   try {
     const started = await startRemoteRotation(mat.body);
+    // Surface the committed rotation recovery key immediately so a failure in
+    // staging, finalization, or session revocation cannot silently discard it.
+    params.onRecoveryKeyCreated?.(mat.newRecoveryFormatted);
     const { promotedVault, rotatedCount } = await runTwoStepOrPromote({
       ownerId, started, rawOldDek, rawNewDek: mat.rawNewDek, pendingAuthSalt: mat.pendingAuthSalt,
       newKeyVersion: mat.body.pending_key_version, deviceId: params.deviceId, forceTakeover: params.forceTakeover,
@@ -101,6 +105,7 @@ export async function rotateVaultDek(params: {
   revokeOtherDevices?: boolean;
   forceTakeover?: boolean;
   onProgress?: (p: RotationProgress) => void;
+  onRecoveryKeyCreated?: (recoveryKeyFormatted: string) => void;
 }): Promise<{ vault: VaultRecord; newRecoveryKeyFormatted: string; rotatedCount: number }> {
   return withE2eeLock(params.ownerId, async () => {
     const status = await fetchVaultStatus();
@@ -113,7 +118,7 @@ export async function rotateVaultDek(params: {
       return await executeNewRotation({
         ownerId: params.ownerId, vault: status.vault, rawOldDek, newPassphrase: params.newPassphrase, deviceId,
         revokeOtherDevices: params.revokeOtherDevices ?? true, forceTakeover: params.forceTakeover ?? false,
-        onProgress: params.onProgress,
+        onProgress: params.onProgress, onRecoveryKeyCreated: params.onRecoveryKeyCreated,
       });
     } finally {
       rawOldDek.fill(0);

@@ -1,5 +1,6 @@
 import { getDb } from '@/lib/db';
 import { getSyncQueue } from '../queue';
+import { assertSyncSessionCurrent } from '../sync-session';
 import type { PBSyncConfig } from '../types';
 import { E2EE_CONSTANTS } from './constants';
 import {
@@ -164,9 +165,14 @@ export async function buildFreshVaultMaterial(
   };
 }
 
-export async function prepareLocalDataAfterVaultChange(keepLocalTasks: boolean): Promise<void> {
+export async function prepareLocalDataAfterVaultChange(
+  ownerId: string,
+  keepLocalTasks: boolean,
+): Promise<void> {
   const db = getDb();
   await db.transaction('rw', [db.tasks, db.archivedTasks, db.deletedTasks, db.syncQueue, db.syncMetadata], async () => {
+    // Fence destructive cleanup to the originating account before mutating any table.
+    await assertSyncSessionCurrent(ownerId);
     await db.syncQueue.clear();
     if (!keepLocalTasks) {
       await db.tasks.clear();
@@ -179,6 +185,7 @@ export async function prepareLocalDataAfterVaultChange(keepLocalTasks: boolean):
     }
   });
   if (keepLocalTasks) {
+    await assertSyncSessionCurrent(ownerId);
     await getSyncQueue().populateFromExistingTasks();
   }
 }

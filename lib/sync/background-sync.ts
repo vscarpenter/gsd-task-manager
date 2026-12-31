@@ -8,7 +8,7 @@
 
 import { getSyncCoordinator } from './sync-coordinator';
 import { getSyncQueue } from './queue';
-import { isRuntimeE2eePaused } from './e2ee-runtime';
+import { getRuntimeE2eeSnapshot, isRuntimeE2eePaused } from './e2ee-runtime';
 import type { BackgroundSyncConfig } from './types';
 import { createLogger } from '@/lib/logger';
 import { SYNC_CONFIG } from '@/lib/constants/sync';
@@ -144,6 +144,26 @@ export class BackgroundSyncManager {
         window.addEventListener('online', this.onlineHandler);
     }
 
+    private async refreshTransitioningVaultIfNeeded(
+        trigger: 'initial' | 'periodic' | 'debounced' | 'visibility' | 'online'
+    ): Promise<void> {
+        if (trigger === 'debounced' || (document.hidden && trigger === 'periodic')) return;
+        const snap = getRuntimeE2eeSnapshot();
+        if (!snap.ownerId || (snap.state !== 'migrating' && snap.state !== 'rotating')) return;
+        const now = Date.now();
+        if (now - this.lastSyncTimestamp < this.MIN_SYNC_INTERVAL_MS) return;
+        this.lastSyncTimestamp = now;
+        try {
+            const { evaluateVaultState } = await import('./e2ee/state');
+            await evaluateVaultState(snap.ownerId);
+        } catch (error) {
+            logger.debug('Paused E2EE vault refresh failed', {
+                trigger,
+                error: error instanceof Error ? error.message : String(error),
+            });
+        }
+    }
+
     private async performSyncIfNeeded(
         trigger: 'initial' | 'periodic' | 'debounced' | 'visibility' | 'online'
     ): Promise<void> {
@@ -153,8 +173,11 @@ export class BackgroundSyncManager {
         }
 
         if (isRuntimeE2eePaused()) {
-            logger.debug('Skipping background sync: E2EE vault is paused or locked', { trigger });
-            return;
+            await this.refreshTransitioningVaultIfNeeded(trigger);
+            if (isRuntimeE2eePaused()) {
+                logger.debug('Skipping background sync: E2EE vault is paused or locked', { trigger });
+                return;
+            }
         }
 
         // Skip periodic/debounced syncs while the page is hidden (e.g. laptop lid closed).

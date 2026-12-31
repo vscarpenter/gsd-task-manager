@@ -1,4 +1,5 @@
 import { getDeviceId } from '../pb-sync-helpers';
+import { assertSyncSessionCurrent } from '../sync-session';
 import { E2EE_CONSTANTS } from './constants';
 import {
   buildPassphraseWrapAad,
@@ -236,10 +237,11 @@ export async function resetEncryptedVault(params: {
     const dek = await importNonExtractableDek(rawDek);
     rawDek.fill(0);
 
+    await assertSyncSessionCurrent(params.ownerId);
     await clearE2eePin();
     const handle = await storeLocalDek(params.ownerId, created, dek);
     const pin = await writeE2eePin(params.ownerId, created);
-    await prepareLocalDataAfterVaultChange(params.keepLocalTasks);
+    await prepareLocalDataAfterVaultChange(params.ownerId, params.keepLocalTasks);
 
     setE2eeSnapshot(
       {
@@ -263,9 +265,10 @@ export async function acknowledgeVaultChanged(params: {
   keepLocalTasks: boolean;
 }): Promise<void> {
   return withE2eeLock(params.ownerId, async () => {
+    await assertSyncSessionCurrent(params.ownerId);
     await clearLocalDek(params.ownerId);
     await clearE2eePin();
-    await prepareLocalDataAfterVaultChange(params.keepLocalTasks);
+    await prepareLocalDataAfterVaultChange(params.ownerId, params.keepLocalTasks);
     const status = await fetchVaultStatus();
     setE2eeSnapshot(
       {

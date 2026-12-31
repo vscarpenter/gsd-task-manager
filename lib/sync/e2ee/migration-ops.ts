@@ -158,6 +158,7 @@ export async function enableE2eeAndMigrate(params: {
   passphrase: string;
   forceTakeover?: boolean;
   onProgress?: (p: MigrationProgress) => void;
+  onRecoveryKeyCreated?: (recoveryKeyFormatted: string) => void;
 }): Promise<{ vault: VaultRecord; recoveryKeyFormatted: string; migratedCount: number }> {
   return withE2eeLock(params.ownerId, async () => {
     const deviceId = await getDeviceId();
@@ -168,6 +169,9 @@ export async function enableE2eeAndMigrate(params: {
       deviceId,
     );
     const created = await createRemoteVault(body);
+    // Surface the newly committed recovery key immediately before any fallible
+    // local storage or migration batch calls so an interruption never loses it.
+    params.onRecoveryKeyCreated?.(recoveryKeyFormatted);
     const dek = await importNonExtractableDek(rawDek);
     rawDek.fill(0);
 

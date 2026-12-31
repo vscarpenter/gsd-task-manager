@@ -26,13 +26,14 @@ async function runEnableMigration(
 	passphrase: string,
 	confirmPassphrase: string,
 	onProgress: (p: MigrationProgress) => void,
+	onRecoveryKeyCreated: (key: string) => void,
 ): Promise<string> {
 	if (passphrase.length < MIN_PASSPHRASE_LENGTH) {
 		throw new Error(`Use at least ${MIN_PASSPHRASE_LENGTH} characters for your sync passphrase.`);
 	}
 	if (passphrase !== confirmPassphrase) throw new Error("Passphrases do not match.");
 	const { enableE2eeAndMigrate } = await import("@/lib/sync/e2ee/migration-ops");
-	const res = await enableE2eeAndMigrate({ ownerId, passphrase, onProgress });
+	const res = await enableE2eeAndMigrate({ ownerId, passphrase, onProgress, onRecoveryKeyCreated });
 	toast.success(
 		res.migratedCount > 0
 			? `End-to-end encryption enabled (${res.migratedCount} tasks encrypted)`
@@ -85,6 +86,24 @@ function useEnableState(onClose: () => void) {
 	return { passphrase, setPassphrase, confirm, setConfirm, busy, setBusy, error, setError, progress, setProgress, recoveryKey, setRecoveryKey, savedAck, setSavedAck, resetAndClose };
 }
 
+function EnableRecoveryKeyStep(props: {
+	recoveryKey: string; busy: boolean; error: string | null; progress: MigrationProgress | null;
+	savedAck: boolean; onAcknowledgeChange: (v: boolean) => void; onDone: () => void;
+}) {
+	return (
+		<div className="space-y-4">
+			{props.busy && <p className="text-xs text-accent">{progressLabel(props.progress)}</p>}
+			{props.error && (
+				<p className="text-xs text-status-overdue-ink">
+					{props.error} Save this Recovery Key first, then resume migration in Settings.
+				</p>
+			)}
+			<RecoveryKeyBox recoveryKey={props.recoveryKey} acknowledged={props.savedAck} onAcknowledgeChange={props.onAcknowledgeChange} />
+			<Button type="button" onClick={props.onDone} disabled={props.busy || !props.savedAck} className="w-full">Done</Button>
+		</div>
+	);
+}
+
 export function E2eeEnableDialog({ open, ownerId, onClose }: { open: boolean; ownerId: string; onClose: () => void }) {
 	const s = useEnableState(onClose);
 
@@ -92,7 +111,10 @@ export function E2eeEnableDialog({ open, ownerId, onClose }: { open: boolean; ow
 		s.setError(null);
 		s.setBusy(true);
 		try {
-			s.setRecoveryKey(await runEnableMigration(ownerId, s.passphrase, s.confirm, s.setProgress));
+			const key = await runEnableMigration(
+				ownerId, s.passphrase, s.confirm, s.setProgress, s.setRecoveryKey,
+			);
+			s.setRecoveryKey(key);
 			s.setBusy(false);
 		} catch (err) {
 			s.setError(err instanceof Error ? err.message : "Failed to enable encryption.");
@@ -109,10 +131,10 @@ export function E2eeEnableDialog({ open, ownerId, onClose }: { open: boolean; ow
 			busy={s.busy}
 		>
 			{s.recoveryKey ? (
-				<div className="space-y-4">
-					<RecoveryKeyBox recoveryKey={s.recoveryKey} acknowledged={s.savedAck} onAcknowledgeChange={s.setSavedAck} />
-					<Button type="button" onClick={s.resetAndClose} disabled={!s.savedAck} className="w-full">Done</Button>
-				</div>
+				<EnableRecoveryKeyStep
+					recoveryKey={s.recoveryKey} busy={s.busy} error={s.error} progress={s.progress}
+					savedAck={s.savedAck} onAcknowledgeChange={s.setSavedAck} onDone={s.resetAndClose}
+				/>
 			) : (
 				<EnableFormFields
 					passphrase={s.passphrase} confirm={s.confirm} busy={s.busy} error={s.error} progress={s.progress}

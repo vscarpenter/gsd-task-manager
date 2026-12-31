@@ -282,12 +282,33 @@ function buildCacheKey(config: GsdConfig): string {
     .digest('hex');
 }
 
-export async function resolveAccountEncryption(config: GsdConfig): Promise<AccountEncryptionMode> {
-  const status = await fetchMcpVaultStatus(config);
-  if (!status.hasVault || !status.vault) {
-    return { mode: 'plaintext' };
+function hasConfiguredE2eeCredentials(config: GsdConfig): boolean {
+  return Boolean(
+    config.encryptionKeyFile ??
+      process.env.GSD_ENCRYPTION_KEY_FILE ??
+      config.encryptionKey ??
+      process.env.GSD_ENCRYPTION_KEY ??
+      config.encryptionPassphrase ??
+      process.env.GSD_ENCRYPTION_PASSPHRASE,
+  );
+}
+
+function assertPlaintextFallbackAllowed(config: GsdConfig, status: McpVaultStatus): void {
+  if (hasConfiguredE2eeCredentials(config)) {
+    throw new McpE2eeError(
+      'vault_missing',
+      'An E2EE key or passphrase is configured, but the server reported no encrypted vault. Refusing to fall back to plaintext sync.',
+    );
   }
-  const vault = status.vault;
+  if (status.accountMode === 'e2ee_required' || status.accountMode === 'new_e2ee_default') {
+    throw new McpE2eeError(
+      'vault_missing',
+      'This account requires end-to-end encryption, but no encrypted vault exists yet. Enable E2EE in GSD first.',
+    );
+  }
+}
+
+function assertVaultReady(vault: McpVaultRecord): void {
   if (vault.state === 'rotating') {
     throw new McpE2eeError(
       'vault_rotating',
@@ -300,6 +321,16 @@ export async function resolveAccountEncryption(config: GsdConfig): Promise<Accou
       'Account is currently migrating to end-to-end encryption. Finish migration in GSD first.',
     );
   }
+}
+
+export async function resolveAccountEncryption(config: GsdConfig): Promise<AccountEncryptionMode> {
+  const status = await fetchMcpVaultStatus(config);
+  if (!status.hasVault || !status.vault) {
+    assertPlaintextFallbackAllowed(config, status);
+    return { mode: 'plaintext' };
+  }
+  const vault = status.vault;
+  assertVaultReady(vault);
 
   const { ownerId } = await requireUsersPrincipal(config);
   const cKey = buildCacheKey(config);

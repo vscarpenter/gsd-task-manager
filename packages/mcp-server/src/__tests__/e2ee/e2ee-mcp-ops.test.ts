@@ -20,6 +20,7 @@ import { decryptWireToPBTask, encryptTaskToWire, type EncryptedPBTaskRecord } fr
 
 const mockState = vi.hoisted(() => ({
   vault: null as McpVaultRecord | null,
+  accountModeOverride: null as string | null,
   ownerId: 'user_e2ee_ops',
   records: new Map<string, EncryptedPBTaskRecord>(),
   sendCalls: [] as Array<{ path: string; method: string; body: unknown }>,
@@ -41,7 +42,7 @@ vi.mock('../../pocketbase-client.js', () => {
         return {
           hasVault: Boolean(mockState.vault),
           enrollEnabled: true,
-          accountMode: mockState.vault ? 'e2ee' : 'legacy_opt_in',
+          accountMode: mockState.accountModeOverride ?? (mockState.vault ? 'e2ee' : 'legacy_opt_in'),
           vault: mockState.vault,
         };
       }
@@ -398,5 +399,36 @@ describe('MCP dual-mode E2EE operations, security guards, and live DEK rotation'
     const afterSwap = await listTasks(config);
     expect(afterSwap).toHaveLength(1);
     expect(afterSwap[0]!.title).toBe('Before Rotation');
+  });
+
+  it('fails closed with vault_missing when E2EE credentials are configured or server requires E2EE but returns no vault', async () => {
+    const dek = randomBytes(32);
+    const keyPath = join(tempDir, 'downgrade-key.json');
+    const vaultV1 = makeVault(dek, { key_version: 1 });
+    writeMcpKeyFile(keyPath, buildKeyFilePayloadFromDek(mockState.ownerId, vaultV1, dek));
+
+    // Hostile or misrouted server reports hasVault:false while client has a configured key file -> must NOT fall back to plaintext
+    mockState.vault = null;
+    mockState.accountModeOverride = 'legacy_opt_in';
+    const configWithKey: GsdConfig = {
+      pocketBaseUrl: 'http://127.0.0.1:8090',
+      authToken: 'valid-token',
+      encryptionKeyFile: keyPath,
+    };
+    await expect(listTasks(configWithKey)).rejects.toMatchObject({ code: 'vault_missing' });
+    await expect(createTask(configWithKey, { title: 'Never Plaintext', urgent: true, important: true })).rejects.toMatchObject({
+      code: 'vault_missing',
+    });
+
+    // Even with no key configured, e2ee_required / new_e2ee_default with no vault refuses plaintext
+    const configNoKey: GsdConfig = {
+      pocketBaseUrl: 'http://127.0.0.1:8090',
+      authToken: 'valid-token',
+    };
+    mockState.accountModeOverride = 'e2ee_required';
+    await expect(listTasks(configNoKey)).rejects.toMatchObject({ code: 'vault_missing' });
+    mockState.accountModeOverride = 'new_e2ee_default';
+    await expect(listTasks(configNoKey)).rejects.toMatchObject({ code: 'vault_missing' });
+    mockState.accountModeOverride = null;
   });
 });

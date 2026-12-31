@@ -39,7 +39,7 @@ Install an exact release, then run its setup wizard from that install.
 the wizard should run from the installed copy.
 
 ```bash
-npm install --global gsd-mcp-server@2.0.0
+npm install --global gsd-mcp-server@2.1.0
 gsd-mcp-server --setup
 ```
 

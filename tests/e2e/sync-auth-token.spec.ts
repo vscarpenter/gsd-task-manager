@@ -71,7 +71,15 @@ async function seedSyncConfig(page: Page): Promise<void> {
 async function routeBackend(page: Page): Promise<void> {
   // Never send synthetic authorization to a real local or hosted backend.
   await page.route("**/api/**", async (route) => {
-    diagnostics.get(page)?.apiRequests.push(`${route.request().method()} ${new URL(route.request().url()).pathname}`);
+    const pathname = new URL(route.request().url()).pathname;
+    diagnostics.get(page)?.apiRequests.push(`${route.request().method()} ${pathname}`);
+    if (pathname === "/api/gsd/e2ee/vault") {
+      await route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({ hasVault: false, enrollEnabled: false, accountMode: "legacy_opt_in", vault: null }),
+      });
+      return;
+    }
     await route.fulfill({
       contentType: "application/json",
       body: JSON.stringify({ code: 200, message: "Healthy", items: [], totalItems: 0 }),
@@ -116,7 +124,7 @@ test.describe("Cloud Sync auth token", () => {
     expect(report?.failedRequests).toEqual([]);
     expect(report?.badResponses).toEqual([]);
     expect(report?.warnings).toEqual([]);
-    expect(report?.apiRequests.every((request) => request === "GET /api/health")).toBe(true);
+    expect(report?.apiRequests.every((request) => request === "GET /api/health" || request === "GET /api/gsd/e2ee/vault")).toBe(true);
   });
 
   test("copies the current token with the keyboard and picks up token rotation", async ({ page, context, browserName }) => {
