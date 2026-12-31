@@ -8,22 +8,34 @@ const mocks = vi.hoisted(() => {
     delete: vi.fn(),
     getFirstListItem: vi.fn(),
     getFullList: vi.fn(),
+    getOne: vi.fn(),
+  };
+  const encryptedTasks = {
+    create: vi.fn(),
+    getFirstListItem: vi.fn(),
+    getFullList: vi.fn(),
+    getOne: vi.fn(),
   };
   const users = { authRefresh: vi.fn() };
   const pb = {
     send: vi.fn(async () => undefined),
     authStore: { token: 'token', record: { id: 'owner-1' } as { id: string } | null },
-    collection: vi.fn((name: string) => (name === 'users' ? users : tasks)),
+    collection: vi.fn((name: string) =>
+      name === 'users' ? users : name === 'encrypted_tasks' ? encryptedTasks : tasks
+    ),
   };
   return {
     tasks,
+    encryptedTasks,
     users,
     pb,
     getPocketBase: vi.fn(() => pb),
     requireUsersPrincipal: vi.fn(),
     confirmUsersPrincipal: vi.fn(),
+    resolveAccountEncryption: vi.fn(),
     invalidate: vi.fn(),
-    taskToPBFields: vi.fn(() => ({ mapped: true })),
+    taskToPBFields: vi.fn((..._args: unknown[]): unknown => ({ mapped: true })),
+    actualTaskToPBFields: null as null | typeof import('../../types.js').taskToPBFields,
   };
 });
 
@@ -37,11 +49,18 @@ vi.mock('../../cache.js', () => ({
   getTaskCache: () => ({ invalidate: mocks.invalidate }),
 }));
 
+vi.mock('../../e2ee/vault.js', () => ({
+  resolveAccountEncryption: mocks.resolveAccountEncryption,
+}));
+
 vi.mock('../../types.js', async () => {
   const actual = await vi.importActual<typeof import('../../types.js')>('../../types.js');
+  mocks.actualTaskToPBFields = actual.taskToPBFields;
   return { ...actual, taskToPBFields: mocks.taskToPBFields };
 });
 
+import { McpE2eeError } from '../../e2ee/crypto.js';
+import { decryptWireToPBTask, encryptTaskToWire } from '../../e2ee/wire.js';
 import {
   createTaskInPB,
   deleteTaskInPB,
@@ -89,6 +108,7 @@ function pbRecord(id = 'record-1', taskId = 'task-1') {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.taskToPBFields.mockReturnValue({ mapped: true });
   mocks.pb.authStore.token = 'token';
   mocks.pb.authStore.record = { id: 'owner-1' };
   mocks.tasks.create.mockResolvedValue(pbRecord());
@@ -96,9 +116,19 @@ beforeEach(() => {
   mocks.tasks.delete.mockResolvedValue(true);
   mocks.tasks.getFirstListItem.mockResolvedValue(pbRecord());
   mocks.tasks.getFullList.mockResolvedValue([]);
+  mocks.tasks.getOne.mockResolvedValue(pbRecord());
+  mocks.encryptedTasks.create.mockResolvedValue(pbRecord());
+  mocks.encryptedTasks.getFirstListItem.mockResolvedValue(pbRecord());
+  mocks.encryptedTasks.getFullList.mockResolvedValue([]);
+  mocks.encryptedTasks.getOne.mockResolvedValue(pbRecord());
   mocks.users.authRefresh.mockResolvedValue({});
   mocks.requireUsersPrincipal.mockResolvedValue({ pb: mocks.pb, ownerId: 'owner-1' });
   mocks.confirmUsersPrincipal.mockResolvedValue(undefined);
+  mocks.resolveAccountEncryption.mockResolvedValue({
+    mode: 'plaintext',
+    ownerId: 'owner-1',
+    status: { hasVault: false, enrollEnabled: false, accountMode: 'legacy_opt_in', vault: null },
+  });
 });
 
 describe('filter and identity helpers', () => {
@@ -141,6 +171,24 @@ describe('PocketBase mutation helpers', () => {
       method: 'PATCH', body: { expected_version: 'observed-v1', data: { mapped: true } },
     });
     expect(mocks.tasks.update).not.toHaveBeenCalled();
+
+    // Plaintext conditionalMutation bumps equal client_updated_at by +1ms (both ISO and non-ISO fallback)
+    mocks.pb.send.mockClear();
+    mocks.taskToPBFields.mockReturnValueOnce({ client_updated_at: '2026-04-01T00:00:00.000Z' });
+    await updateTaskInPBById(config, 'record-2', task, 'owner-1', 'device-1', '2026-04-01T00:00:00.000Z');
+    expect(mocks.pb.send).toHaveBeenCalledWith('/api/gsd/tasks/record-2', {
+      method: 'PATCH',
+      body: {
+        expected_version: '2026-04-01T00:00:00.000Z',
+        data: { client_updated_at: '2026-04-01T00:00:00.001Z' },
+      },
+    });
+
+    mocks.pb.send.mockClear();
+    mocks.taskToPBFields.mockReturnValueOnce({ client_updated_at: 'not-a-date' });
+    await updateTaskInPBById(config, 'record-2', task, 'owner-1', 'device-1', 'not-a-date');
+    const fallbackArgs = mocks.pb.send.mock.calls[0] as unknown as [string, { body: { data: { client_updated_at: string } } }];
+    expect(fallbackArgs[1].body.data.client_updated_at).not.toBe('not-a-date');
   });
 
   it('creates mapped fields and invalidates the task cache', async () => {
@@ -322,5 +370,132 @@ describe('auth hydration', () => {
     mocks.requireUsersPrincipal.mockRejectedValueOnce(error);
 
     await expect(getAuthInfo(config)).rejects.toBe(error);
+  });
+});
+
+describe('E2EE write-ops helpers', () => {
+  const dekBytes = Buffer.alloc(32, 0x42);
+
+  function enableE2eeMode(keyVersion = 2) {
+    mocks.taskToPBFields.mockImplementation((...args: unknown[]) =>
+      mocks.actualTaskToPBFields!(args[0] as Task, args[1] as string, args[2] as string)
+    );
+    mocks.resolveAccountEncryption.mockResolvedValue({
+      mode: 'e2ee',
+      ownerId: 'owner-1',
+      dekBytes,
+      vault: { id: 'vault-1', vault_uuid: '11111111-2222-4333-8444-555555555555', state: 'active', key_version: keyVersion, vault_version: 1 },
+      status: { hasVault: true, enrollEnabled: true, accountMode: 'e2ee', vault: null },
+    });
+  }
+
+  function encryptedWireRecord(overrideTask: Task = task, id = 'enc-1', keyVersion = 2) {
+    const wire = encryptTaskToWire(overrideTask, 'owner-1', 'mcp-server', dekBytes, keyVersion);
+    return {
+      id,
+      ...wire,
+      created: '2026-04-01 00:00:00.000Z',
+      updated: '2026-04-01 00:00:00.000Z',
+    };
+  }
+
+  it('creates encrypted tasks, invalidates cache, and maps 409 conflicts to vault_conflict', async () => {
+    enableE2eeMode(2);
+    await createTaskInPB(config, task, 'owner-1', 'mcp-server');
+
+    expect(mocks.encryptedTasks.create).toHaveBeenCalledTimes(1);
+    const createdWire = mocks.encryptedTasks.create.mock.calls[0][0];
+    expect(createdWire.key_version).toBe(2);
+    expect(decryptWireToPBTask({ id: 'enc-1', created: '', updated: '', ...createdWire }, dekBytes).title).toBe('Task');
+    expect(mocks.invalidate).toHaveBeenCalledOnce();
+
+    mocks.encryptedTasks.create.mockRejectedValueOnce(Object.assign(new Error('conflict'), { status: 409 }));
+    await expect(createTaskInPB(config, task, 'owner-1', 'mcp-server')).rejects.toMatchObject({
+      code: 'vault_conflict',
+    });
+
+    const serverErr = Object.assign(new Error('boom'), { status: 500 });
+    mocks.encryptedTasks.create.mockRejectedValueOnce(serverErr);
+    await expect(createTaskInPB(config, task, 'owner-1', 'mcp-server')).rejects.toBe(serverErr);
+  });
+
+  it('fetches and decrypts single and batched encrypted snapshots and record ids', async () => {
+    enableE2eeMode(2);
+    const wire1 = encryptedWireRecord(task, 'enc-1', 2);
+    const wire2 = encryptedWireRecord({ ...task, id: 'task-2', title: 'Second' }, 'enc-2', 2);
+
+    mocks.encryptedTasks.getFirstListItem.mockResolvedValueOnce(wire1);
+    const fresh = await fetchSinglePBTaskFresh(config, 'task-1');
+    expect(fresh?.pbRecordId).toBe('enc-1');
+    expect(fresh?.record.title).toBe('Task');
+
+    // A decrypt failure (McpE2eeError) rethrows directly without falling into 404 confirmation
+    mocks.encryptedTasks.getFirstListItem.mockResolvedValueOnce({ ...wire1, ciphertext: 'corrupted' });
+    await expect(fetchSinglePBTaskFresh(config, 'task-1')).rejects.toBeInstanceOf(McpE2eeError);
+    expect(mocks.confirmUsersPrincipal).not.toHaveBeenCalled();
+
+    // Batch snapshot in E2EE mode (non-empty and empty confirmUsersPrincipal branch)
+    mocks.encryptedTasks.getFullList.mockResolvedValueOnce([wire1, wire2]);
+    const snap = await fetchPBSnapshotForTasks(config, ['task-1', 'task-2']);
+    expect(snap.get('task-2')?.record.title).toBe('Second');
+    expect(mocks.confirmUsersPrincipal).not.toHaveBeenCalled();
+
+    mocks.encryptedTasks.getFullList.mockResolvedValueOnce([]);
+    const emptySnap = await fetchPBSnapshotForTasks(config, ['missing-1']);
+    expect(emptySnap.size).toBe(0);
+    expect(mocks.confirmUsersPrincipal).toHaveBeenCalledWith(config);
+
+    // Record IDs lookup queries encrypted_tasks
+    mocks.encryptedTasks.getFullList.mockResolvedValueOnce([wire1]);
+    const ids = await fetchPBRecordIdsForTasks(config, ['task-1']);
+    expect(ids.get('task-1')).toBe('enc-1');
+  });
+
+  it('updates, bumps equal CAS timestamps before encrypting, deletes, and updates dependencies in E2EE mode', async () => {
+    enableE2eeMode(2);
+    const wire1 = encryptedWireRecord({ ...task, dependencies: ['dep-a', 'dep-b'] }, 'enc-1', 2);
+
+    // updateTaskInPB looks up record id from encrypted_tasks and bumps equal client_updated_at by +1ms
+    mocks.encryptedTasks.getFirstListItem.mockResolvedValueOnce({ id: 'enc-1' });
+    await updateTaskInPB(config, task, 'owner-1', 'mcp-server', task.updatedAt);
+    expect(mocks.pb.send).toHaveBeenCalledWith(
+      '/api/gsd/encrypted-tasks/enc-1',
+      expect.objectContaining({ method: 'PATCH' })
+    );
+    const patchArgs = mocks.pb.send.mock.calls[0] as unknown as [string, { body: { expected_version: string; data: ReturnType<typeof encryptTaskToWire> } }];
+    const patchBody = patchArgs[1].body;
+    expect(patchBody.data.client_updated_at).toBe('2026-04-01T00:00:00.001Z');
+    // Verify ciphertext AAD matches the bumped client_updated_at
+    expect(decryptWireToPBTask({ id: 'enc-1', created: '', updated: '', ...patchBody.data }, dekBytes).title).toBe('Task');
+
+    // deleteTaskInPB & deleteTaskInPBById send DELETE to /api/gsd/encrypted-tasks/{id}
+    mocks.pb.send.mockClear();
+    mocks.encryptedTasks.getFirstListItem.mockResolvedValueOnce({ id: 'enc-1' });
+    await deleteTaskInPB(config, 'task-1', '2026-04-01T00:00:00.001Z');
+    expect(mocks.pb.send).toHaveBeenCalledWith('/api/gsd/encrypted-tasks/enc-1', {
+      method: 'DELETE',
+      body: { expected_version: '2026-04-01T00:00:00.001Z' },
+    });
+
+    // updateTaskDependenciesInPBById decrypts, strips deps, re-encrypts with +1ms bump
+    mocks.pb.send.mockClear();
+    mocks.encryptedTasks.getOne.mockResolvedValueOnce(wire1);
+    await updateTaskDependenciesInPBById(
+      config,
+      'enc-1',
+      ['dep-b'],
+      '2026-04-01T00:00:00Z',
+      'mcp-server',
+      '2026-04-01T00:00:00Z'
+    );
+    const depArgs = mocks.pb.send.mock.calls[0] as unknown as [string, { body: { data: ReturnType<typeof encryptTaskToWire> } }];
+    const depBody = depArgs[1].body;
+    expect(decryptWireToPBTask({ id: 'enc-1', created: '', updated: '', ...depBody.data }, dekBytes).dependencies).toEqual(['dep-b']);
+
+    // 409 conflict on encrypted PATCH maps to McpE2eeError('vault_conflict')
+    mocks.pb.send.mockRejectedValueOnce(Object.assign(new Error('rotating'), { status: 409 }));
+    await expect(
+      updateTaskInPBById(config, 'enc-1', task, 'owner-1', 'mcp-server', '2026-04-01T00:00:00Z')
+    ).rejects.toMatchObject({ code: 'vault_conflict' });
   });
 });

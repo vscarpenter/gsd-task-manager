@@ -81,6 +81,9 @@ export const configSchema = z.object({
   authToken: z.string().min(1).refine((token) => !isSuperuserAuthToken(token), {
     message: 'PocketBase superuser tokens are not accepted',
   }),
+  encryptionKeyFile: z.string().min(1).optional(),
+  encryptionKey: z.string().min(1).optional(),
+  encryptionPassphrase: z.string().min(1).optional(),
 });
 
 export type ConfigSchema = z.infer<typeof configSchema>;
@@ -90,6 +93,9 @@ export function loadConfig(): GsdConfig {
     return configSchema.parse({
       pocketBaseUrl: process.env.GSD_POCKETBASE_URL,
       authToken: process.env.GSD_AUTH_TOKEN,
+      encryptionKeyFile: process.env.GSD_ENCRYPTION_KEY_FILE || undefined,
+      encryptionKey: process.env.GSD_ENCRYPTION_KEY || undefined,
+      encryptionPassphrase: process.env.GSD_ENCRYPTION_PASSPHRASE || undefined,
     });
   } catch (error) {
     logger.error('Configuration error', error instanceof Error ? error : new Error(String(error)));

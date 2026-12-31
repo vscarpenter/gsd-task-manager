@@ -22,6 +22,8 @@ export interface PBSyncConfig {
   lastSyncAt: string | null;
   /** Provenance-safe client_updated_at cursor introduced after the server-cursor rollback. */
   lastClientUpdatedAt?: string | null;
+  /** Server-stamped `updated` cursor for `encrypted_tasks` (space-separated UTC). */
+  lastEncryptedUpdatedAt?: string | null;
   /**
    * The pull contract the cursor was written under (SYNC_CONFIG.PULL_CURSOR_VERSION).
    * Anything older forces one full pull that merges same-version records.

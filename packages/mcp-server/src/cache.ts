@@ -184,11 +184,15 @@ export function resetTaskCache(): void {
 }
 
 /**
- * One-way session namespace for cache isolation. Never place a bearer token in
- * a cache key or diagnostic surface, even though this cache is process-local.
+ * One-way session namespace for cache isolation. Never place a bearer token or
+ * encryption secret in a cache key or diagnostic surface, even though this
+ * cache is process-local.
  */
-export function taskCacheNamespace(config: GsdConfig): string {
+export function taskCacheNamespace(config: GsdConfig, e2eeSuffix?: string): string {
+  const keyFile = config.encryptionKeyFile ?? process.env.GSD_ENCRYPTION_KEY_FILE ?? '';
+  const rawKey = config.encryptionKey ?? process.env.GSD_ENCRYPTION_KEY ?? '';
+  const pass = config.encryptionPassphrase ?? process.env.GSD_ENCRYPTION_PASSPHRASE ?? '';
   return createHash('sha256')
-    .update(`${config.pocketBaseUrl}\0${config.authToken}`)
+    .update(`${config.pocketBaseUrl}\0${config.authToken}\0${keyFile}\0${rawKey}\0${pass}\0${e2eeSuffix ?? ''}`)
     .digest('hex');
 }

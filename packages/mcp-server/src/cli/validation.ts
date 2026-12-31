@@ -2,6 +2,7 @@ import type { GsdConfig, SyncStatus } from '../tools.js';
 import { getSyncStatus, listTasks } from '../tools.js';
 import { redactPocketBaseHost } from '../api/client.js';
 import { isSafePocketBaseUrl, UNSAFE_POCKETBASE_URL_MESSAGE } from '../server/config.js';
+import { McpE2eeError } from '../e2ee/crypto.js';
 
 export interface ValidationCheck {
   name: string;
@@ -70,7 +71,11 @@ async function validateAuthentication(config: GsdConfig): Promise<ValidationChec
 
   return [
     { name: 'Authentication', status: '✓', details: `Token valid (${status.taskCount} tasks accessible)` },
-    { name: 'Sync Status', status: '✓', details: `Healthy (${status.taskCount} tasks synced)` },
+    {
+      name: 'Sync Status',
+      status: '✓',
+      details: `Healthy (${status.taskCount} tasks synced${status.encrypted ? ', end-to-end encrypted' : ''})`,
+    },
   ];
 }
 
@@ -82,11 +87,11 @@ async function validateTaskAccess(config: GsdConfig): Promise<ValidationCheck> {
       status: '✓',
       details: `Successfully read ${tasks.length} tasks`,
     };
-  } catch {
+  } catch (error) {
     return {
       name: 'Task Access',
       status: '✗',
-      details: 'Failed to read tasks',
+      details: error instanceof McpE2eeError ? error.message : 'Failed to read tasks',
     };
   }
 }
@@ -144,7 +149,17 @@ export async function runValidation(): Promise<void> {
     details: 'GSD_POCKETBASE_URL and GSD_AUTH_TOKEN are set',
   });
 
-  const config: GsdConfig = { pocketBaseUrl: pbUrl, authToken };
+  const config: GsdConfig = {
+    pocketBaseUrl: pbUrl,
+    authToken,
+    ...(process.env.GSD_ENCRYPTION_KEY_FILE
+      ? { encryptionKeyFile: process.env.GSD_ENCRYPTION_KEY_FILE }
+      : {}),
+    ...(process.env.GSD_ENCRYPTION_KEY ? { encryptionKey: process.env.GSD_ENCRYPTION_KEY } : {}),
+    ...(process.env.GSD_ENCRYPTION_PASSPHRASE
+      ? { encryptionPassphrase: process.env.GSD_ENCRYPTION_PASSPHRASE }
+      : {}),
+  };
 
   const connectivityCheck = await validatePBConnection(pbUrl);
   checks.push(connectivityCheck);

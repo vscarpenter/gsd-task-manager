@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { lazy, Suspense, useState, useEffect, useRef } from "react";
 import { HistoryIcon, ZapIcon, ChevronRightIcon } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { getAutoSyncConfig, updateAutoSyncConfig } from "@/lib/sync/config";
@@ -11,6 +11,10 @@ import { SyncDangerZone } from "./sync-danger-zone";
 import { SyncAccountRow } from "./sync-account-row";
 import { SyncAuthTokenRow } from "./sync-auth-token-row";
 import { FailedSyncOperations } from "./failed-sync-operations";
+
+const SyncE2eeSection = lazy(() =>
+	import("./e2ee/sync-e2ee-section").then((m) => ({ default: m.SyncE2eeSection })),
+);
 
 const logger = createLogger("UI");
 
@@ -170,5 +174,12 @@ export function SyncSettings({
 }
 
 function SyncAccountControls() {
-	return <><SyncAccountRow /><SyncAuthTokenRow /><FailedSyncOperations /></>;
+	return (
+		<>
+			<SyncAccountRow />
+			<Suspense fallback={null}><SyncE2eeSection /></Suspense>
+			<SyncAuthTokenRow />
+			<FailedSyncOperations />
+		</>
+	);
 }

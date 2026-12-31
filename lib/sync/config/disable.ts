@@ -6,6 +6,7 @@
 
 import { getDb } from "@/lib/db";
 import { clearPocketBase } from "../pocketbase-client";
+import { clearRuntimeE2eeSession } from "../e2ee-runtime";
 import type { PBSyncConfig } from "../types";
 import { rememberForResurrect, trashDeleteTaskIds } from "../resurrect-ids";
 import { createLogger } from "@/lib/logger";
@@ -116,8 +117,9 @@ export async function disableSync(mayDiscard: MayDiscard): Promise<void> {
   // so it stops at its next step. A request already sent still completes.
   const hadConfig = await resetSyncConfigState(mayDiscard);
 
-  // Clear PocketBase auth state (token + localStorage)
+  // Clear PocketBase auth state (token + localStorage) and in-memory E2EE key cache.
   clearPocketBase();
+  clearRuntimeE2eeSession();
   await clearBrowserCaches();
 
   if (hadConfig) logger.info('Sync disabled');

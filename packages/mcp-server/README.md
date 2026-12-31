@@ -15,11 +15,11 @@ Model Context Protocol (MCP) server for GSD Task Manager. Provides **full task m
 Install a reviewed, exact release and run its interactive setup wizard:
 
 ```bash
-npm install --global gsd-mcp-server@2.0.0
+npm install --global gsd-mcp-server@2.1.0
 gsd-mcp-server --setup
 ```
 
-This README uses 2.0.0. The npm badge above shows the latest release. Install an
+This README uses 2.1.0. The npm badge above shows the latest release. Install an
 exact version with the command above.
 
 The wizard validates a normal user account and writes an owner-only configuration
@@ -127,7 +127,7 @@ connectivity, authentication, and task-access checks only):
 ### Option A: Install an Exact Published Release (Recommended)
 
 Install an explicitly reviewed version, such as `npm install --global
-gsd-mcp-server@2.0.0`. Updating involves reinstalling and running `--setup`.
+gsd-mcp-server@2.1.0`. Updating involves reinstalling and running `--setup`.
 Don't run the server through `npx`: the setup wizard writes the path of the copy
 that ran it, and npm can prune the npx cache, which silently breaks Claude Desktop.
 
@@ -193,6 +193,7 @@ redacted, so the token stays out of your terminal history.
 **Configuration Notes**:
 - Replace `your-auth-token-here` with your actual token from Step 1
 - `GSD_POCKETBASE_URL`: Your PocketBase URL (`https://api.vinny.io` for the hosted service, or your own server). Must be HTTPS, or http://localhost / 127.0.0.1 / [::1] for local development, with no credentials, query, or fragment.
+- `GSD_ENCRYPTION_KEY_FILE`: *(Only required for end-to-end encrypted accounts)* Path to the mode-`0600` key JSON written by `gsd-mcp-server --setup` (default `~/.config/gsd-mcp-server/e2ee-key.json`) or exported from **Settings → Cloud Sync → Export key for MCP**. After rotating your encryption key in GSD, replace that file (no MCP server restart required) or re-run `gsd-mcp-server --setup`.
 - Administrator (superuser) tokens are refused; use the token of a normal signed-in account.
 
 ### 3. Restart Claude Desktop
@@ -993,7 +994,7 @@ MIT - Same as GSD Task Manager
 
 ---
 
-**Current release:** 2.0.0. See [CHANGELOG.md](CHANGELOG.md) for every release.
+**Current release:** 2.1.0. See [CHANGELOG.md](CHANGELOG.md) for every release.
 
 ## Package contract
 

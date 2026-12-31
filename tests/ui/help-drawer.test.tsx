@@ -37,6 +37,7 @@ describe("HelpDrawer", () => {
     expect(help).not.toHaveTextContent(/aubergine|coral/i);
     expect(help).toHaveTextContent("A number on the icon counts changes waiting to sync.");
     expect(help).toHaveTextContent("An exclamation mark means your session expired. Click the icon to sign in again.");
+    expect(help).toHaveTextContent("A lock icon on the cloud button means this browser needs your passphrase or Recovery Key");
   });
 
   it("documents native Tab order for the quadrant button", () => {
