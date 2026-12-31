@@ -8,7 +8,7 @@ Optional extras: self-hosted Docker/PocketBase sync, and a 20-tool MCP server
 
 **Live app:** [gsd.vinny.dev](https://gsd.vinny.dev)
 **Site:** [gsdtaskmanager.com](https://gsdtaskmanager.com)
-**Current version:** 15.4.1
+**Current version:** 15.5.0
 
 [![npm version](https://img.shields.io/npm/v/gsd-mcp-server.svg)](https://www.npmjs.com/package/gsd-mcp-server)
 [![npm downloads](https://img.shields.io/npm/dm/gsd-mcp-server.svg)](https://www.npmjs.com/package/gsd-mcp-server)
