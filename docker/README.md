@@ -129,7 +129,11 @@ variables listed there, so add a line for any variable the file doesn't list yet
 | `TLS_MODE` | `internal` | Explicit certificate mode: `internal`, `public`, or `custom` |
 | `TLS_CERT` | *(empty)* | Certificate path when `TLS_MODE=custom` |
 | `TLS_KEY` | *(empty)* | Private-key path when `TLS_MODE=custom` |
-| `GSD_TASKS_ENC_KEY` | *(required)* | 32-character AES-256 key for at-rest task encryption. A lost key makes encrypted tasks unrecoverable. |
+| `GSD_TASKS_ENC_KEY` | *(required unless `GSD_E2EE_ONLY=true`)* | 32-character AES-256 key for server-side at-rest task encryption. A lost key makes legacy encrypted tasks unrecoverable. May be omitted only when `GSD_E2EE_ONLY=true` and the `tasks` table has zero rows. |
+| `GSD_E2EE_ONLY` | `false` | When `true`, blocks all plaintext `tasks` API access (`403`) and permits starting without `GSD_TASKS_ENC_KEY` once `tasks` holds zero rows. Use with `docker-compose.e2ee-only.yml`. |
+| `GSD_E2EE_ENROLL_ENABLED` | `false` | Enables user enrollment in `GSD-E2EE-v1` client-side encryption (always enabled when `GSD_E2EE_ONLY=true`). |
+| `GSD_E2EE_ALLOWLIST_IDS` | *(empty)* | Comma-separated user IDs allowed to enroll when `GSD_E2EE_ENROLL_ENABLED` is not `true`. |
+| `GSD_E2EE_DEFAULT_NEW_ACCOUNTS_AFTER` | *(empty)* | ISO-8601 UTC cutoff timestamp after which brand-new accounts with no plaintext history default to E2EE onboarding. |
 | `GSD_WEB_OAUTH_CALLBACK_URL` | `/auth/callback/` | Web page that `/api/gsd/oauth-callback` sends the browser to after sign-in. The default is this image's same-origin page; set it only if the web app is served elsewhere. |
 
 `TLS_CERT` and `TLS_KEY` with no `TLS_MODE` are read as `custom`, so older
@@ -142,6 +146,17 @@ this image always uses the same origin unless you edit the `Dockerfile`'s builde
 stage to set the variable. The `Caddyfile` also sends `connect-src 'self'` in its
 Content-Security-Policy header, so add the other origin there too, or the browser
 blocks the requests.
+
+### E2EE-only mode (optional, zero plaintext tasks)
+
+Once an instance has migrated every user to client-side end-to-end encryption (or on a brand-new instance with zero rows in `tasks`), you can disable server-side `GSD_TASKS_ENC_KEY` encryption by layering `docker-compose.e2ee-only.yml`:
+
+```bash
+cd docker
+docker compose -f docker-compose.yml -f docker-compose.e2ee-only.yml up -d
+```
+
+The container fails closed if `GSD_TASKS_ENC_KEY` is unset while any row remains in `tasks` or if `data.db` cannot be inspected.
 
 ### Custom SSL Certificates
 
@@ -300,10 +315,10 @@ This section records the contract of the source files in `docker/`: `Dockerfile`
 
 - `Dockerfile` build arguments: `POCKETBASE_VERSION`, `POCKETBASE_SHA256_AMD64`, `POCKETBASE_SHA256_ARM64`, and `TARGETARCH`. It uses the optional BuildKit secret `npmrc`.
 - `Dockerfile` runtime stage: `EXPOSE 80 443`, `VOLUME ["/pb_data"]`, `USER gsd`, `ENTRYPOINT ["/entrypoint.sh"]`.
-- `docker-entrypoint.sh` reads `GSD_TASKS_ENC_KEY`, `TLS_MODE`, `TLS_CERT`, `TLS_KEY`, `TMPDIR`, and `SITE_ADDRESS`.
-- `docker-entrypoint.sh` exits 1 on invalid configuration or when a service exits unexpectedly. Normal shutdown by signal exits 0. Under `set -e` the script also ends when `gsd_install_state`, `gsd_build_fresh_migrations`, or `pocketbase migrate up` fails.
-- `docker-entrypoint.sh` runs in this order: validate the key, resolve `TLS_MODE`, source `migrations.sh`, call `gsd_install_state /pb_data`, run `pocketbase migrate up`, start `pocketbase serve`, wait for `/api/health`, start `caddy run`.
-- `docker-compose.yml` defines one service, `gsd`, with ports `443:443` and `80:80`, the volume `pb_data:/pb_data`, and `restart: unless-stopped`. It sets `SITE_ADDRESS=localhost` in the service environment.
+- `docker-entrypoint.sh` reads `GSD_TASKS_ENC_KEY`, `GSD_E2EE_ONLY`, `TLS_MODE`, `TLS_CERT`, `TLS_KEY`, `TMPDIR`, and `SITE_ADDRESS`.
+- `docker-entrypoint.sh` exits 1 on invalid configuration or when a service exits unexpectedly. Normal shutdown by signal exits 0. Under `set -e` the script also ends when `gsd_install_state`, `gsd_tasks_row_count`, `gsd_build_fresh_migrations`, or `pocketbase migrate up` fails.
+- `docker-entrypoint.sh` runs in this order: resolve `TLS_MODE`, source `migrations.sh`, call `gsd_install_state /pb_data`, validate `GSD_TASKS_ENC_KEY` (or verify `GSD_E2EE_ONLY=true` with zero `tasks` rows), run `pocketbase migrate up`, start `pocketbase serve`, wait for `/api/health`, start `caddy run`.
+- `docker-compose.yml` defines one service, `gsd`, with ports `443:443` and `80:80`, the volume `pb_data:/pb_data`, and `restart: unless-stopped`. It sets `SITE_ADDRESS=localhost` in the service environment. `docker-compose.e2ee-only.yml` is an opt-in override setting `GSD_E2EE_ONLY=true` and clearing `GSD_TASKS_ENC_KEY`.
 - `Caddyfile` reads the placeholders `SITE_ADDRESS`, `TLS_MODE`, `TLS_CERT`, and `TLS_KEY`. It imports `tls_internal`, `tls_public`, or `tls_custom`.
 - `Caddyfile` proxies `/api/*` to `localhost:8090` and serves `/srv` for everything else, with `/index.html` as the fallback.
 - `Caddyfile` sets these headers on every response: `Content-Security-Policy`, `Strict-Transport-Security`, `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy`, `Permissions-Policy`, `X-Frame-Options`, `X-Content-Type-Options`, and `Referrer-Policy`. It removes `Server` and `X-Powered-By`.
@@ -314,10 +329,11 @@ This section records the contract of the source files in `docker/`: `Dockerfile`
   - [pb_hooks](./pb_hooks.md): the PocketBase hooks.
   - [pb_migrations](./pb_migrations.md): the shipped migrations.
   - [pb_fresh_migrations](./pb_fresh_migrations.md): the overlay for fresh installs.
+  - [pb_hosted_migrations](./pb_hosted_migrations.md): the isolated migration directory for hosted EC2 deployments.
 
 ### Invariants
 
-- `docker-entrypoint.sh` refuses to start unless `GSD_TASKS_ENC_KEY` has exactly 32 characters.
+- `docker-entrypoint.sh` refuses to start unless `GSD_TASKS_ENC_KEY` has exactly 32 characters, or `GSD_E2EE_ONLY=true` and `gsd_tasks_row_count /pb_data` returns `0`.
 - `docker-entrypoint.sh` accepts `internal`, `public`, and `custom` for `TLS_MODE`. An unset mode with both `TLS_CERT` and `TLS_KEY` set becomes `custom`.
 - `docker-entrypoint.sh` passes `--automigrate=false` to both `pocketbase migrate up` and `pocketbase serve`. It uses the fresh overlay only when `gsd_install_state` prints `fresh`. It passes `--hooksDir=/pb_hooks` to both commands and `--publicDir=/pb_data/pb_public` to `pocketbase serve`.
 - `docker-entrypoint.sh` waits up to 30 seconds for PocketBase. If PocketBase is still running at the deadline, the script warns and starts Caddy. The image health check probes PocketBase's local `/api/health` endpoint.

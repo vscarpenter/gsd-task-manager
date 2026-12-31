@@ -65,6 +65,12 @@ The `docker compose` command must be able to find this key. Three equivalent opt
 
 **Back up the key separately from the database** — a database backup is useless without this key, and a lost key makes encrypted data unrecoverable.
 
+> **E2EE-only instances:** If all users have migrated to client-side end-to-end encryption (or on a fresh install with zero rows in `tasks`), you can omit `GSD_TASKS_ENC_KEY` by running with the E2EE-only override:
+> ```bash
+> docker compose -f docker/docker-compose.yml -f docker/docker-compose.e2ee-only.yml up --build
+> ```
+> The entrypoint fails closed if any row still exists in `tasks`.
+
 At startup the container applies forward-only migrations before opening the
 API. Fresh databases use a no-op compatibility record for the immutable legacy
 backfill because no tasks table exists yet. Existing databases run the original

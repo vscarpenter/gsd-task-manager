@@ -17,6 +17,7 @@ Each file calls `migrate(up, down)`.
 | `1793030400_saved_tasks.js` | Adds `TextField({ name: "saved_at", max: 50 })` to `tasks` | Removes `saved_at` |
 | `1793562900_users_auth_token_30_days.js` | Raises `users.authToken.duration` to `THIRTY_DAYS` when it is lower | Sets `SEVEN_DAYS` only when the value equals `THIRTY_DAYS` |
 | `1794061500_top_three.js` | Adds `focus_date` (text, max 10, date pattern) and `focus_rank` (integer, 0 to 3) to `tasks` | Removes both fields |
+| `1795000000_e2ee_collections.js` | Creates `_gsd_e2ee_cohort` SQLite table plus `user_vaults`, `encrypted_tasks`, and `rotation_staging` collections dynamically bound to `users.id` | Deletes `rotation_staging`, `encrypted_tasks`, and `user_vaults` |
 
 - `GSD_TASKS_ENC_KEY`: the first three migrations read it with `$os.getenv`. The others read no environment variable.
 
@@ -43,4 +44,5 @@ Each file calls `migrate(up, down)`.
 
 ## Verification
 
-- Run: `bun run test` (Vitest; `tests/pb/encryption-migration.test.ts`, `tests/pb/encryption-invalid-prefix-migration.test.ts`, and `tests/pb/top-three-migration.test.ts` cover this directory)
+- `1795000000_e2ee_collections.js` uses `col.fields.add(...)` with explicit `AutodateField("created")` and `AutodateField("updated")` before indexes, is idempotent, and returns early when no `users` collection exists. Hosted deployments apply the isolated copy in [pb_hosted_migrations](./pb_hosted_migrations.md).
+- Run: `bun run test` (Vitest; `tests/pb/encryption-migration.test.ts`, `tests/pb/encryption-invalid-prefix-migration.test.ts`, `tests/pb/top-three-migration.test.ts`, and `tests/pb/e2ee-migration.test.ts` cover this directory)

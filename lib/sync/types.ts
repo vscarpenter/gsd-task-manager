@@ -100,6 +100,30 @@ export interface DeviceInfo {
   createdAt: string;
 }
 
+/** Per-account non-extractable DEK handle persisted locally in IndexedDB (Dexie v19). */
+export interface EncryptionKeyRecord {
+  ownerId: string;
+  vaultId: string;
+  vaultUuid: string;
+  keyVersion: number;
+  dekKey: CryptoKey;
+  updatedAt: string;
+}
+
+/** Locally pinned TOFU vault metadata; survives sign-out, cleared on reset/vault-reset. */
+export interface E2EEPinRecord {
+  key: 'e2ee_pin';
+  ownerId: string;
+  vaultId: string;
+  vaultUuid: string;
+  minKeyVersion: number;
+  minVaultVersion: number;
+  minPassphraseVersion: number;
+  minRecoveryVersion: number;
+}
+
+export type SyncMetadataRow = PBSyncConfig | DeviceInfo | ResurrectOnSightRecord | E2EEPinRecord;
+
 export interface PBSyncResult {
   /**
    * 'cancelled' means the sync's session ended (sign-out, reset, or another

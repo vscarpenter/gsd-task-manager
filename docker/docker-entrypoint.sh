@@ -1,11 +1,19 @@
 #!/bin/sh
 set -e
 
-# Refuse to start without a valid encryption key (fail closed at boot, not just
-# at first write).
-if [ -z "$GSD_TASKS_ENC_KEY" ] || [ "${#GSD_TASKS_ENC_KEY}" -ne 32 ]; then
-    echo "[gsd] FATAL: GSD_TASKS_ENC_KEY must be set to a 32-character key" >&2
-    exit 1
+# Refuse to start without a valid encryption key unless GSD_E2EE_ONLY=true is
+# explicitly enabled (in which case we still verify 0 rows exist in `tasks`
+# before allowing GSD_TASKS_ENC_KEY to be omitted, and still reject malformed keys).
+if [ "${GSD_E2EE_ONLY:-false}" = "true" ]; then
+    if [ -n "${GSD_TASKS_ENC_KEY:-}" ] && [ "${#GSD_TASKS_ENC_KEY}" -ne 32 ]; then
+        echo "[gsd] FATAL: GSD_TASKS_ENC_KEY must be a 32-character key when set" >&2
+        exit 1
+    fi
+else
+    if [ -z "$GSD_TASKS_ENC_KEY" ] || [ "${#GSD_TASKS_ENC_KEY}" -ne 32 ]; then
+        echo "[gsd] FATAL: GSD_TASKS_ENC_KEY must be set to a 32-character key" >&2
+        exit 1
+    fi
 fi
 
 # Deployments predating TLS_MODE configure a certificate as a bare TLS_CERT and
@@ -60,10 +68,25 @@ trap 'cleanup 0' TERM INT QUIT
 MIGRATIONS_DIR=/pb_migrations
 INSTALL_STATE="$(gsd_install_state /pb_data)"
 
+USE_FRESH_MIGRATIONS=0
 if [ "$INSTALL_STATE" = "fresh" ]; then
-    # The shipped backfill predates fresh-install handling and must remain
-    # immutable for databases that already recorded it. A fresh database has
-    # no legacy tasks, so overlay the same-name no-op on the full shipped set.
+    USE_FRESH_MIGRATIONS=1
+fi
+
+if [ "${GSD_E2EE_ONLY:-false}" = "true" ] && [ -z "${GSD_TASKS_ENC_KEY:-}" ]; then
+    TASKS_ROW_COUNT="$(gsd_tasks_row_count /pb_data)"
+    if [ "$TASKS_ROW_COUNT" != "0" ]; then
+        echo "[gsd] FATAL: GSD_E2EE_ONLY=true without GSD_TASKS_ENC_KEY requires 0 rows in tasks (found $TASKS_ROW_COUNT)" >&2
+        exit 1
+    fi
+    USE_FRESH_MIGRATIONS=1
+fi
+
+if [ "$USE_FRESH_MIGRATIONS" = "1" ]; then
+    # The shipped backfill predates fresh-install / E2EE-only handling and must
+    # remain immutable for databases that already recorded it. A fresh or
+    # zero-row E2EE-only database has no legacy tasks, so overlay the same-name
+    # no-ops on the full shipped set.
     MIGRATIONS_DIR="${TMPDIR:-/tmp}/gsd-fresh-migrations-$$"
     gsd_build_fresh_migrations /pb_migrations /pb_fresh_migrations "$MIGRATIONS_DIR"
 fi

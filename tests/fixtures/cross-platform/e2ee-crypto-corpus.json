@@ -1,0 +1,572 @@
+{
+  "schemaVersion": 1,
+  "protocol": "GSD-E2EE-v1",
+  "encodeLPVector": {
+    "fields": [
+      "gsd:task:v1",
+      "user_e2ee_vec01",
+      "task|pipe_id_00000002",
+      "2026-12-31T10:15:30.456Z"
+    ],
+    "expectedBase64Url": "AAAAC2dzZDp0YXNrOnYxAAAAD3VzZXJfZTJlZV92ZWMwMQAAABV0YXNrfHBpcGVfaWRfMDAwMDAwMDIAAAAYMjAyNi0xMi0zMVQxMDoxNTozMC40NTZa"
+  },
+  "paddingVectors": [
+    {
+      "name": "small-256-bucket",
+      "plaintextUtf8": "{\"v\":1}",
+      "expectedBucketBytes": 256,
+      "expectedPaddedBase64Url": "AAAAB3sidiI6MX0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    },
+    {
+      "name": "boundary-4096-bucket",
+      "plaintextBytesLength": 4092,
+      "expectedBucketBytes": 4096
+    },
+    {
+      "name": "large-5120-bucket",
+      "plaintextBytesLength": 4093,
+      "expectedBucketBytes": 5120
+    }
+  ],
+  "recoveryKeyVector": {
+    "rawKeyBase64Url": "CyhFYn-cudbzEC1KZ4Shvtv4FTJPbImmw-D9GjdUcY4",
+    "formatted": "GSD1-1CM4-ARKZ-KJWX-DWRG-5N56-F151-QVDZ-G59J-9XP8-K9P3-W3YH-MDTM-E679-Z196",
+    "normalizedAliases": [
+      "GSD1-lcm4 arkz kjwx dwrg 5n56 fl5l qvdz g59j 9xp8 k9p3 w3yh mdtm e679 zl96",
+      "GSD11CM4ARKZKJWXDWRG5N56F151QVDZG59J9XP8K9P3W3YHMDTME679Z196"
+    ],
+    "invalidCases": [
+      "1CM4-ARKZ-KJWX-DWRG-5N56-F151-QVDZ-G59J-9XP8-K9P3-W3YH-MDTM-E679-Z196",
+      "GSD1-1UM4-ARKZ-KJWX-DWRG-5N56-F151-QVDZ-G59J-9XP8-K9P3-W3YH-MDTM-E679-Z196",
+      "GSD1-ACM4-ARKZ-KJWX-DWRG-5N56-F151-QVDZ-G59J-9XP8-K9P3-W3YH-MDTM-E679-Z196"
+    ]
+  },
+  "vaultVector": {
+    "userId": "user_e2ee_vec01",
+    "vaultUuid": "11111111-2222-4333-8444-555555555555",
+    "dek1Base64Url": "AwoRGB8mLTQ7QklQV15lbHN6gYiPlp2kq7K5wMfO1dw",
+    "dek2Base64Url": "EyAtOkdUYW57iJWir7zJ1uPw_QoXJDE-S1hlcn-MmaY",
+    "passphraseNfc": "café-horse-battery-staple",
+    "passphraseNfd": "café-horse-battery-staple",
+    "kdf": "pbkdf2-sha256",
+    "iterations": 600000,
+    "kdfSaltBase64Url": "BRAbJjE8R1JdaHN-iZSfqrXAy9bh7PcCDRgjLjlET1o",
+    "recoverySaltBase64Url": "CRorPE1eb4CRorPE1eb3CBkqO0xdbn-QobLD1OX2Bxg",
+    "vaultAuthSalt1Base64Url": "ARgvRl10i6K50Of-FSxDWnGIn7bN5PsSKUBXboWcs8o",
+    "vaultAuthSalt2Base64Url": "ByZFZIOiweD_Hj1ce5q52PcWNVRzkrHQ7w4tTGuKqcg",
+    "expectedPassphraseKekBase64Url": "VaBN6ZSQKUYpCxjxFXHdMrFPgp6vFiIVE4pzC75Esuc",
+    "expectedRecoveryKekBase64Url": "2tsvUFrXqg3TYyCfK1AKlXzWL2nXu024YNc_eAIS0QE",
+    "wrapIvPassphraseBase64Url": "AgcMERYbICUqLzQ5",
+    "wrapIvRecoveryBase64Url": "BA0WHygxOkNMVV5n",
+    "expectedPassphraseWrapAadBase64Url": "AAAAD2dzZDpkZWstd3JhcDp2MQAAAA91c2VyX2UyZWVfdmVjMDEAAAAkMTExMTExMTEtMjIyMi00MzMzLTg0NDQtNTU1NTU1NTU1NTU1AAAACnBhc3NwaHJhc2UAAAABMQAAAAExAAAADXBia2RmMi1zaGEyNTYAAAAGNjAwMDAwAAAAK0JSQWJKakU4UjFKZGFITi1pWlNmcXJYQXk5Ymg3UGNDRFJnakxqbEVUMW8",
+    "expectedRecoveryWrapAadBase64Url": "AAAAD2dzZDpkZWstd3JhcDp2MQAAAA91c2VyX2UyZWVfdmVjMDEAAAAkMTExMTExMTEtMjIyMi00MzMzLTg0NDQtNTU1NTU1NTU1NTU1AAAACHJlY292ZXJ5AAAAATEAAAABMQAAAAtoa2RmLXNoYTI1NgAAACtDUm9yUEUxZWI0Q1JvclBFMWViM0NCa3FPMHhkYm4tUW9iTEQxT1gyQnhn",
+    "expectedWrappedDekPassphrase": "AgcMERYbICUqLzQ5G4yuzQU4mwHPw806l7jyGLYzNUaWHLgWNiXyWajucX7PehOr6TFBkj7aQSUnyfmv",
+    "expectedWrappedDekRecovery": "BA0WHygxOkNMVV5neLPDvFwvLl5rlH72MrEQ8ytjZlWjhwNnPIa2jCHA2_FIp8gPat28UeT2pVP2GyS3",
+    "vaultAuthProofs": {
+      "kv1_vv1": {
+        "proofBase64Url": "47erLDtR6PNEVyLZHsFVp-3_fm-Fu43ZBmy-cvACItM",
+        "hashHex": "701c967b7fcc9017923d183309c9fae7cb8b7b7eeefae2fb50325c862566f3d1"
+      },
+      "kv1_vv2": {
+        "proofBase64Url": "seOaFWQR9uj0GOQCMzrMyeqy2zlyA6D17zQXPHLGrdc",
+        "hashHex": "430f44ec8ab593f87a193bb12e3fe7acb92f9a75e5ccc09b4ea96d484f3b23f7"
+      },
+      "kv2_vv2_pending_or_fastpath": {
+        "proofBase64Url": "H587X78SLCPMAydorbKytlLYdKZW00rfmcWEpE4e42Q",
+        "hashHex": "e4800f70e4d38008c893d62c94f8fd78064a86fd5bdf7ea7917bbd2614116fba"
+      },
+      "kv2_vv3_post_finalize": {
+        "proofBase64Url": "BqUS3JhwZsomKEoqvIXqLQrU7zM1LpyXStGlIW7WwSM",
+        "hashHex": "8ad70f4a89e5d42142e27a71d12f4465da7d24bc13d0d9eb5838cf55df9e175d"
+      }
+    }
+  },
+  "taskVectors": [
+    {
+      "name": "minimal-task-kv1",
+      "dekRef": "dek1",
+      "meta": {
+        "owner": "user_e2ee_vec01",
+        "taskId": "task_minimal_00000001",
+        "clientUpdatedAt": "2026-12-31T08:05:00.123Z",
+        "encVersion": 1,
+        "keyVersion": 1
+      },
+      "recordSaltBase64Url": "AQQHCg0QExYZHB8iJSgrLg",
+      "ivBase64Url": "AQYLEBUaHyQpLjM4",
+      "expectedAadBase64Url": "AAAAC2dzZDp0YXNrOnYxAAAAD3VzZXJfZTJlZV92ZWMwMQAAABV0YXNrX21pbmltYWxfMDAwMDAwMDEAAAAYMjAyNi0xMi0zMVQwODowNTowMC4xMjNaAAAAATEAAAABMQ",
+      "payload": {
+        "v": 1,
+        "title": "Buy milk",
+        "description": "",
+        "urgent": false,
+        "important": false,
+        "quadrant": "not-urgent-not-important",
+        "due_date": "",
+        "completed": false,
+        "completed_at": "",
+        "recurrence": "none",
+        "tags": [],
+        "subtasks": [],
+        "dependencies": [],
+        "notification_enabled": true,
+        "notification_sent": false,
+        "notify_before": 15,
+        "last_notification_at": "",
+        "estimated_minutes": null,
+        "time_spent": 0,
+        "time_entries": [],
+        "snoozed_until": "",
+        "saved_at": "",
+        "focus_date": "",
+        "focus_rank": 0,
+        "client_created_at": "2026-12-31T08:00:00.000Z"
+      },
+      "expectedCiphertext": "AQEEBwoNEBMWGRwfIiUoKy4BBgsQFRofJCkuMzg5T6cpep5fOBDLyrcoh_hira6SZgEsbg_xEhqTjR9rKWUU-dx93WBh_-P2cl58qmCJQozJYUSwQ6omvYd1NgYhHqKUX3Fbcd-2yWfnBBPjLf0_FTQMOmoWcJM_MDNV8GDerj91wrQ0FHqC4aY4tnO3DYYBRdAe39iWnwvlhuxKALpU6t9kBk7KUGHyrDJIwkL6XaFTU_xIUs3gbq-VcEuHjfz3QpM3cs3KOglGMI8BWzNdSplfZZFEMqeNoSLrM0pqFZU0q9SfUt-inpirLEWLTjDVajgQBna_cyklHR9RtiSy7UNCfTsKCcmE2hAdXpoetQkldY8FnYjQKn-oLDpp2TA_VO_YJllIsVctZWgCmDczM5SH8uP2TrAMEgPYSDsOCRasIFlXz8qbVGx8URIhvlKtRmug-GxA_o4Mv7X2j1bNmuZDVaBFkspxPdG1U4xwymgsc5jULbce0dB0W0c0Zaei9k_MJltVAeKYPv4qySAHzsQHx5Icr9qnGDF52QxtXooDuw15oJG4taXViL_IvooZscO3IJ3CNo9BLDZLLmcP1jUZT1kR5FzIH3SvnniNvtF3KXICiIQnAX8qtIYId94lmWFxLHVjECffGft1tP9_HnLEQSHE8b3-Ja-Hp-PrYDFQBvcH3ho5KaKrLK11AaAn5B4PQj72DXMKkH3v9Bkr5Yf_HwehdfnX-hzXn4E"
+    },
+    {
+      "name": "rich-unicode-pipe-id-kv1",
+      "dekRef": "dek1",
+      "meta": {
+        "owner": "user_e2ee_vec01",
+        "taskId": "task|pipe_id_00000002",
+        "clientUpdatedAt": "2026-12-31T10:15:30.456Z",
+        "encVersion": 1,
+        "keyVersion": 1
+      },
+      "recordSaltBase64Url": "AgkQFx4lLDM6QUhPVl1kaw",
+      "ivBase64Url": "Aw4ZJC86RVBbZnF8",
+      "expectedAadBase64Url": "AAAAC2dzZDp0YXNrOnYxAAAAD3VzZXJfZTJlZV92ZWMwMQAAABV0YXNrfHBpcGVfaWRfMDAwMDAwMDIAAAAYMjAyNi0xMi0zMVQxMDoxNTozMC40NTZaAAAAATEAAAABMQ",
+      "payload": {
+        "v": 1,
+        "title": "Ship E2EE across 6 platforms 🔐",
+        "description": "Verify NFC passphrase café, pipe|chars, and UTF-8 日本語",
+        "urgent": true,
+        "important": true,
+        "quadrant": "urgent-important",
+        "due_date": "2027-01-15T17:30:00.000Z",
+        "completed": false,
+        "completed_at": "",
+        "recurrence": "weekly",
+        "tags": [
+          "security",
+          "café",
+          "q1"
+        ],
+        "subtasks": [
+          {
+            "id": "sub-1",
+            "title": "Verify AAD & padding",
+            "completed": true
+          },
+          {
+            "id": "sub-2",
+            "title": "Test DEK rotation N->N+1",
+            "completed": false
+          }
+        ],
+        "dependencies": [
+          "dep-alpha",
+          "dep|pipe"
+        ],
+        "notification_enabled": true,
+        "notification_sent": false,
+        "notify_before": 30,
+        "last_notification_at": "",
+        "estimated_minutes": 90,
+        "time_spent": 25,
+        "time_entries": [
+          {
+            "id": "te-1",
+            "startedAt": "2026-12-31T09:00:00.000Z",
+            "endedAt": "2026-12-31T09:25:00.000Z",
+            "notes": "Reviewed red-team findings",
+            "minutes": 25
+          }
+        ],
+        "snoozed_until": "",
+        "saved_at": "",
+        "focus_date": "2026-12-31",
+        "focus_rank": 1,
+        "client_created_at": "2026-12-31T08:30:00.000Z"
+      },
+      "expectedCiphertext": "AQIJEBceJSwzOkFIT1ZdZGsDDhkkLzpFUFtmcXzO0i0BxvScZKqg11EUZbaW914vIbo02nmAEN5et6tIokbFo7MsfC4eEQwKbSuJomUhgvLKxELIpMiVJx9wCxhBceZq4JnUGseQQVlgYT1BVRuK-j6U0nkntB_QPxU4EpcNauBfFb6syxZTKvfs6GJ9-APTrx_YWZJpEu-2BENXab-KNFIlUgkBOSnTJnW6Vcua3J5OE-QAQ3ckHGiVY6j4FOJLvBIna-x97w6Dd4H_yyOY59h5b4btsxGAHYS_F6C4ZWQAggbFOqNNiC09DFL5sluRSfaAU_KPnkPmo7p7Ran58h4EI0Co6Ttl_BdnClLI1ZVjLueKKSsXSDCQvND26RaBQjU6aq4zcMLd4p97sv8KLEztKbBkUpNqj3SIR-y8MMYcEw3r3QaPvIzcTuwZytymYYY000HDH4hGKxhRivk17s0_rV3FTl4Ds0IakBITktMSbmDD54tjrmNe7Sobgd9tMX_BOuqn5tkgZMf8_LJj6pyVVuMa62PzMNAUZtIEBTIc_5aYI0kJ7TLTRW65tkXBWQmC6QJLmzHyyCkABcI608EJJwBy9zob6xTA6MXB55Sm-vmJR8AxG2izFR5pPZ5zhjVFB2thKiY7qtWbMY6aEOmNicudEWYA2utl6i2h0tfz17aCeZCOWoGl9BbxbMVQwbgemiv4PAb5qrG5safNZrLE3tL5ggE2hBprELFy_ByEAnrjeV2OguqIhPEjSw5PG2Nhg4kjkbAXDw2NO3PEECEXZKOTo7UeFQoaklX_kpA5TcumCLFTlH_0oY71DSEfll_Krn8p6S22BIHWWjQKc1BgLoyvpDwDFjGTmWUFMAT2JhHpEby9jSXfcmwJfhMN4zxWArAWt8eL9wCjyDmBwqsw_y5z-L00uwTnbKtP5QCSrB4K5wqMjVnkEqg76RJypdthFKXw6JFdGANGX-YOIgl9OPhB-qJvrW7khVrWZNNqDXOODuzFSNjnx1PFaqeZt8JWCndal1whtAsxB4tdRGP2D8JTCHcYjac0B1Kx9T21RQzTgXTt6-nhUf_HyL2KGqeyRUCjLRXsP2ex2I0lqKap5KzLQENa8ypzzIeNAxHLH0oN85I9f5Ie0Xa-Pz0xOSDrmoBlcgo8V3F5-0ov0-ReJXVYGGh8FWdL3Hz0FMDp6J14lwi6aHbvp4p3XInJDaMXZLPvAqCfDHO_bvGx6sClkCgeRQW_AP7ez136avwbsssyeKkCbiInw-cB6Q79cEFXhnuM1PFXDcAYSw_186d2x2FOlcQkaZAz4Z3xLtqDZtNUVp9jaVxOwyXv5qxWyVLnj0KtAcwrEW7o2IMSnbA3VAU603wYlZ7XtirjuBhS6nRIiZMzOChqbvcDLxfdfhw8B_mmHBwu9pxWeQ"
+    },
+    {
+      "name": "rich-unicode-rotated-kv2",
+      "dekRef": "dek2",
+      "meta": {
+        "owner": "user_e2ee_vec01",
+        "taskId": "task|pipe_id_00000002",
+        "clientUpdatedAt": "2026-12-31T10:15:30.456Z",
+        "encVersion": 1,
+        "keyVersion": 2
+      },
+      "recordSaltBase64Url": "BBEeKzhFUl9seYaToK26xw",
+      "ivBase64Url": "BRYnOElaa3yNnq_A",
+      "expectedAadBase64Url": "AAAAC2dzZDp0YXNrOnYxAAAAD3VzZXJfZTJlZV92ZWMwMQAAABV0YXNrfHBpcGVfaWRfMDAwMDAwMDIAAAAYMjAyNi0xMi0zMVQxMDoxNTozMC40NTZaAAAAATEAAAABMg",
+      "payload": {
+        "v": 1,
+        "title": "Ship E2EE across 6 platforms 🔐",
+        "description": "Verify NFC passphrase café, pipe|chars, and UTF-8 日本語",
+        "urgent": true,
+        "important": true,
+        "quadrant": "urgent-important",
+        "due_date": "2027-01-15T17:30:00.000Z",
+        "completed": false,
+        "completed_at": "",
+        "recurrence": "weekly",
+        "tags": [
+          "security",
+          "café",
+          "q1"
+        ],
+        "subtasks": [
+          {
+            "id": "sub-1",
+            "title": "Verify AAD & padding",
+            "completed": true
+          },
+          {
+            "id": "sub-2",
+            "title": "Test DEK rotation N->N+1",
+            "completed": false
+          }
+        ],
+        "dependencies": [
+          "dep-alpha",
+          "dep|pipe"
+        ],
+        "notification_enabled": true,
+        "notification_sent": false,
+        "notify_before": 30,
+        "last_notification_at": "",
+        "estimated_minutes": 90,
+        "time_spent": 25,
+        "time_entries": [
+          {
+            "id": "te-1",
+            "startedAt": "2026-12-31T09:00:00.000Z",
+            "endedAt": "2026-12-31T09:25:00.000Z",
+            "notes": "Reviewed red-team findings",
+            "minutes": 25
+          }
+        ],
+        "snoozed_until": "",
+        "saved_at": "",
+        "focus_date": "2026-12-31",
+        "focus_rank": 1,
+        "client_created_at": "2026-12-31T08:30:00.000Z"
+      },
+      "expectedCiphertext": "AQQRHis4RVJfbHmGk6CtuscFFic4SVprfI2er8Dwbj5M7CxzuWVBgax67dhuEj5njcvCYbfeF3KFkLcQ_uEiVBqEufaIr5n6Mu2eu5NGyLhvPduSYlFblLzo_wEbod7lZS6-CTYwwUHYSVGsy_6drQG1RMWnenTX1iIGsCQvHtOXXVi9oAApH9xoz7tzp2ItDMTfG6wEJL9Q6YU5ArGM7EXP2WVgpJ3buN_DNKKtgs4r2tvI5tQn3-XJ7MRoWvSqLtAdsmxHwYHJ5PyFHymjvoNZtjy-THw1OCPX0pOC_rY6KRBlfCCJ0R4VZjYmilxt_HGbqxO_C49WIZeWlTQN9dD197UdtR4HnPdJnIY39_VJpK7mCAZrUCR6lwYsyG5NQjRkLZorQnhc7xIGAPhzCe6n3c9IrMywTci8bD4OmIJ2527KfTI4MKqFusbTtFOwGIMZ_sleq6KDKH1klS9iUK9r5ZrqjASWArbVb_ulXtXWCQMtizY5wP316Ca0cUMNDwx0djcUAcKerclZs8PZNK7fsvz1uziTvm_fsdYsQc0ZFkoenrpIvmvFUXAMQ_-fwQ_WyzWTKW8hhW2RRNR2pnJZ9bm_e6wUYxkOBt57dMuRDXHlLDKhlwfC20T6RSH1_mKkZpzhSUo230ITsjpuN9hxCDm4IrUF3CWGzr8yqb6edjER8e4cvms8PcTXaloLcizA3d9QgXcUAkZjcqoLh1i_1PYaBWg4S2eRyW_yw5U8EbBnK2o6krMPF42MRGNkt3n_d3MBSG5pRXODpDtZ9H0Ng22mDiRc5fOvcelLB9JqXFFxhUAeHSSgydVoD_F1WN85ETZmoMlsKZYCn4x6HGPjIW-griA77GpkfGkFDOzXh1vOXsx0qp-ywzTKR6YN0pRceCaThl6y5Y_jmyDg0s80y1AfUtxYxi-ifs76v0HAGrVhJh1GsPhvNIjnX1MeR21AOcmz8I6zvM5J3LT8TGQh39XLkRZUXtNkh6YNQ7d4Pz0idwvwZQ2MJ26QyingdtDI82E9eiDc9NNF5RCU5NhTDLFe9cHECDC6ZX9rN7ZayD20_WAoeS8tjBBWO3T_t1ZLPRTQEssjcesBGXKU3CHKVobBRCxjztsk6wlAhl4SCYHH2cM81-vMngSvPrT9b-_cxKvvZLTu27XoTWXm7kfsF5VJV9FFc52rWzzVNMWnUxxDTtNKhN5iemM08oS3xqamf5yXqG7R8Uhwk_lF2QVoE4_w6ZTbLmgoXpm7wvXiKEKpNQFJsq1NdTSC7Dc_yRPSRNCqh8-9fMnyKR8Dt6ynClI_SP31BgYA-kwSJgOBAO8PaE8kJ7HrPrWXGMccuLXkUDU3PAww-EDGjY4C_1A-L9rDqtUXD1ERoB371M7-0FLZ9mpt674P4w-_8Gtw8RudieHKev360NaPhQ"
+    },
+    {
+      "name": "large-1024-bucket-kv1",
+      "dekRef": "dek1",
+      "meta": {
+        "owner": "user_e2ee_vec01",
+        "taskId": "task_large_0000000003",
+        "clientUpdatedAt": "2026-12-31T11:00:00.789Z",
+        "encVersion": 1,
+        "keyVersion": 1
+      },
+      "recordSaltBase64Url": "BhksP1JleIuescTX6v0QIw",
+      "ivBase64Url": "Bx41TGN6kai_1u0E",
+      "expectedAadBase64Url": "AAAAC2dzZDp0YXNrOnYxAAAAD3VzZXJfZTJlZV92ZWMwMQAAABV0YXNrX2xhcmdlXzAwMDAwMDAwMDMAAAAYMjAyNi0xMi0zMVQxMTowMDowMC43ODlaAAAAATEAAAABMQ",
+      "payload": {
+        "v": 1,
+        "title": "Large task crossing 4096-byte bucket boundary",
+        "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "urgent": true,
+        "important": true,
+        "quadrant": "urgent-important",
+        "due_date": "2027-01-15T17:30:00.000Z",
+        "completed": false,
+        "completed_at": "",
+        "recurrence": "weekly",
+        "tags": [
+          "security",
+          "café",
+          "q1"
+        ],
+        "subtasks": [
+          {
+            "id": "sub-1",
+            "title": "Subtask item #1 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": true
+          },
+          {
+            "id": "sub-2",
+            "title": "Subtask item #2 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": false
+          },
+          {
+            "id": "sub-3",
+            "title": "Subtask item #3 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": true
+          },
+          {
+            "id": "sub-4",
+            "title": "Subtask item #4 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": false
+          },
+          {
+            "id": "sub-5",
+            "title": "Subtask item #5 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": true
+          },
+          {
+            "id": "sub-6",
+            "title": "Subtask item #6 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": false
+          },
+          {
+            "id": "sub-7",
+            "title": "Subtask item #7 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": true
+          },
+          {
+            "id": "sub-8",
+            "title": "Subtask item #8 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": false
+          },
+          {
+            "id": "sub-9",
+            "title": "Subtask item #9 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": true
+          },
+          {
+            "id": "sub-10",
+            "title": "Subtask item #10 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": false
+          },
+          {
+            "id": "sub-11",
+            "title": "Subtask item #11 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": true
+          },
+          {
+            "id": "sub-12",
+            "title": "Subtask item #12 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": false
+          },
+          {
+            "id": "sub-13",
+            "title": "Subtask item #13 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": true
+          },
+          {
+            "id": "sub-14",
+            "title": "Subtask item #14 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": false
+          },
+          {
+            "id": "sub-15",
+            "title": "Subtask item #15 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": true
+          },
+          {
+            "id": "sub-16",
+            "title": "Subtask item #16 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": false
+          },
+          {
+            "id": "sub-17",
+            "title": "Subtask item #17 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": true
+          },
+          {
+            "id": "sub-18",
+            "title": "Subtask item #18 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": false
+          },
+          {
+            "id": "sub-19",
+            "title": "Subtask item #19 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": true
+          },
+          {
+            "id": "sub-20",
+            "title": "Subtask item #20 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": false
+          },
+          {
+            "id": "sub-21",
+            "title": "Subtask item #21 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": true
+          },
+          {
+            "id": "sub-22",
+            "title": "Subtask item #22 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": false
+          },
+          {
+            "id": "sub-23",
+            "title": "Subtask item #23 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": true
+          },
+          {
+            "id": "sub-24",
+            "title": "Subtask item #24 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": false
+          },
+          {
+            "id": "sub-25",
+            "title": "Subtask item #25 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": true
+          },
+          {
+            "id": "sub-26",
+            "title": "Subtask item #26 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": false
+          },
+          {
+            "id": "sub-27",
+            "title": "Subtask item #27 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": true
+          },
+          {
+            "id": "sub-28",
+            "title": "Subtask item #28 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": false
+          },
+          {
+            "id": "sub-29",
+            "title": "Subtask item #29 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": true
+          },
+          {
+            "id": "sub-30",
+            "title": "Subtask item #30 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": false
+          },
+          {
+            "id": "sub-31",
+            "title": "Subtask item #31 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": true
+          },
+          {
+            "id": "sub-32",
+            "title": "Subtask item #32 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": false
+          },
+          {
+            "id": "sub-33",
+            "title": "Subtask item #33 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": true
+          },
+          {
+            "id": "sub-34",
+            "title": "Subtask item #34 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": false
+          },
+          {
+            "id": "sub-35",
+            "title": "Subtask item #35 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": true
+          },
+          {
+            "id": "sub-36",
+            "title": "Subtask item #36 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": false
+          },
+          {
+            "id": "sub-37",
+            "title": "Subtask item #37 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": true
+          },
+          {
+            "id": "sub-38",
+            "title": "Subtask item #38 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": false
+          },
+          {
+            "id": "sub-39",
+            "title": "Subtask item #39 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": true
+          },
+          {
+            "id": "sub-40",
+            "title": "Subtask item #40 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": false
+          },
+          {
+            "id": "sub-41",
+            "title": "Subtask item #41 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": true
+          },
+          {
+            "id": "sub-42",
+            "title": "Subtask item #42 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": false
+          },
+          {
+            "id": "sub-43",
+            "title": "Subtask item #43 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": true
+          },
+          {
+            "id": "sub-44",
+            "title": "Subtask item #44 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": false
+          },
+          {
+            "id": "sub-45",
+            "title": "Subtask item #45 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": true
+          },
+          {
+            "id": "sub-46",
+            "title": "Subtask item #46 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": false
+          },
+          {
+            "id": "sub-47",
+            "title": "Subtask item #47 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": true
+          },
+          {
+            "id": "sub-48",
+            "title": "Subtask item #48 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": false
+          },
+          {
+            "id": "sub-49",
+            "title": "Subtask item #49 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": true
+          },
+          {
+            "id": "sub-50",
+            "title": "Subtask item #50 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "completed": false
+          }
+        ],
+        "dependencies": [
+          "dep-alpha",
+          "dep|pipe"
+        ],
+        "notification_enabled": true,
+        "notification_sent": false,
+        "notify_before": 30,
+        "last_notification_at": "",
+        "estimated_minutes": 90,
+        "time_spent": 25,
+        "time_entries": [
+          {
+            "id": "te-1",
+            "startedAt": "2026-12-31T09:00:00.000Z",
+            "endedAt": "2026-12-31T09:25:00.000Z",
+            "notes": "Reviewed red-team findings",
+            "minutes": 25
+          }
+        ],
+        "snoozed_until": "",
+        "saved_at": "",
+        "focus_date": "2026-12-31",
+        "focus_rank": 1,
+        "client_created_at": "2026-12-31T08:30:00.000Z"
+      },
+      "expectedCiphertext": "AQYZLD9SZXiLnrHE1-r9ECMHHjVMY3qRqL_W7QSldmU22Qy4ez-0xM7TXmQZgwXMXACjrwM1pVCBsR4glqLTKuhVuehcr02AG6cz42X5MvmDrgUbI4INVVk-p-7H5YvZizxD3qmFgzy9BQ-anI7GuQs_UuiYK8F18i39YZ8UYM8IL74bNhSM92I6oNrxIcbfxBcpKBQBzr1ZfGxVeYLXA7XPpbtzvnqrVF3haG0XxYZXjQi-v6KELT9vfhRxHkYOq6w4yWzCWCZh5Gc1HLwuiABNd6ahcDWTCmEJN4doYpjuAu6cyfJprbFyI7NYBXh6Soc0v0m6QZPQKWnJnRhstM6dYSlBJXVzw9HUftTG0P17ql1bRgQSt7eZcCAqd55p8FCQ_ag55Lc-QWkV7FfJLMJxaE2IPrTtDEi-EGQgQfImHgDyccPbS8Dq5lbzEeKaP9Ns1SThWSHRddobmIWQpLd3qF5qWMavBliWe_yEgnP_tkXtS5nkX0LOymNte_6KJQ-kp2l0y45sDPcOuLYuco30M05_UU0iA-lt4h5IvygPhE7np1ry2UTiZ2OStlEaSBxIHlndzgT7quToMTQRB0UB8VsYTDQBr-zPU4qFyE0btZIa6gsSkhymVNVRny1GgGJ82ad7ucFNXMmwvT6lNtzaRjVQPsmY8ucdQ-AeCOGHsffscM88P3oZPc0UYks0CIxSgYy9nhZvIMz_lFErpzPbQByFbSDkLcJleAh4raAuXMf782BJRGUbmNbw1QUbhfyV8U3r4kPseDmasmGulor9Ka-DCJAygzlSOsZA695Py3Lgo9bOL22sAiilKyc5EfQ_y6erEyqdDMMAREvnfDLfRGOH5wQVK9hcF6rCzKzv4Jo_zV-ZNFxJhvcBM6gMpthtPe6xOkngG8nET9AN17di0LNvDiSg4xtIhfeO1f84pRipzPoU00kjl_JKUA43w1lL6XtvvCP3l_TH4tafOHr7njyaIeI-JI9uPel5PRo7GUpdoZXNId7biyqdE9xA7lYMdzZT8MBpgCEsxSCOJyZ2EDHgxQq6sJfKhQv2fKLv7dmQwD39wm_u5txnY8im3ttuiehsjbu4uQgrdDciMao1EY-HdVAotVd7yq1jPUMXP0LzybWu8U78vsPHPjfhYTaCKxUy6t015cTHFuj9mM-WJGnpDksADCfoPWSNoeo7i-Q-wnujMUCkAGarZ8iNggTzi239DBsKs9RUUqG8Xxx60_xaw8-UuFk1ORXxMME8IERQWIKpkoWLik7K2T2cxOR7w_2wWPOUdMZlbsGSap6LXE0Eq1vteXBI7j9blChla3uRPPEcfjG0TeDEJWpFP1rNzgtPXhMa9-c4qftk_9bHtJcwjzTmOiPig290662f_aX2CkJDnnZobCt3sjXhmeGA4Jrut_bBXZAV85XWkDEevL7QvsNXDM3wsg2q02ugwkgHMOeY27HeFPshBscHAReBpf3vxunATTKTHS8DW-HRhnyejeg7Q4qs6IG2sTcIV3N4u8vi6QJ5gvSxL_LskgLlkOLpCj-7ZEEshO0snQEoRdSzOUQkIDF7ghdD43y5b56TCeq45p1aFXczP-xovP78Dtr17e5vG0le53Pi7Fn4PvFOR10ZrDXkhdeDnXNkqWmXLbaHdhi3Os9R0eveJ9FHZIUwvV826sdMO7x9wQeIEfy8ku7KCPoni6sTuzZ-gWNWqalEDv8WLIjzp5ieAbXbbgIKVtvEk-YZlrazycpB7fO8EOAx2yP55uuUQ384934AHKul35sfOyFBuk6B-sCfxcyjHPhubPZegvDXVxV8q8uzSj6N8qGBD4KSwXwV1HtUu4rT9EmwzXgejpsi4_5zYPoUL9-A8H-7U8llXDjl0dYBs3BX5-EvBcOFWYk4SMPk6rz1AZWN2QtFnEa7sUy94spFnE1nGsXZ-VmbZvtTgQyWaSPfB_na5FXVAE4Pu0xdeUWiMO7m1JoJ7FcKulxJ7RPMBqVrYvdhnMIjMv5tyXM4xnfiusBgLRz0lQo0h9bxKSDe4vXkQjqb_8VQ-48NsBi7EMSynQNg9tyMLuyXM-Ejuj0S9px7PddI4OVHm0N_km0mq3jSQ87HImUYMCaJDSI_-VPU8cPzf3iRLKDsu0dUncyUXCKZzhYWoYQ89wWck7ZAvqxzG9RtwkjqDsNoPhlfUoY3TmRxN61frRtlSiDKYcJ10jyjuIgANd5z7MwhWlYQ7DINb990omRXyW2WMerdQdigPJrWxY6ObrxyOGL1Fcnv6-FECDUwJxA8NsNDxgNMRNMgdRJYyoYbaF5uoaU-Qwcpq7ov6ffGR3AMpCi6pJ-sSTDV9f-hKH_t0QQhEe1SgzM0WI6dOm2cmu78oQsBhi5xW0zesYT2n15jTJ8gHh1tevtFay30bEq3GebgWeDLPDKWUfglKPpQaeY3sFQOgSSiCLhnoaFGb2EFs5KPzVtNUHGC-lYFqJgapth7wzQLSxizwOF5hNC9jRLyGgPbE_LE9kW26Tj2YVcOIFyEAzVzgsCQAM6V5AArLgG0bc9IlVfHX6izONu6UrDvV-_FSSmYtGfcrRZ7nPfiAxH8ialL-xOb3tL2s_rfdVupERly8ovD8P2PSbEVhsYcZJwwj61zSSkbpCqa_pJGqGCmZg26_lgiAOY5RQa6uoBNUqYyGzvcdl2jp6wrrWQvKxKXY-hwopL-xSh4bv6ydB7TdmPJmA40gKDgBd9itc1L1Rb0tX6xHWOAm0jNLiaNRf9ZVlVyB8eX_TreSfWnWVeEQB5ZUJgWFvZf5eYbhg1mMGQzdHOtvPYfzrcJblkGetoQKwQ2StE2_kzXnW0gJyLgNkA-IW64Jk2k2SsXbzktrFPQOZJq95X2dG71VVxCKd5gGaWd3eH-2mBHkev5eS9CNqzz4FdVWoaoRthqtleBW3yRnX4Yfadom1ekgikTG3jQNYQHLGCbzwTWZDtr7zbQeinJJi7wmnhH7Kp3UtkZr3_8w5yXyFjhBG2zKSpqB4sVZw_uW3HalE6_EuVz-zJ2-UO3bNEj7nqT00psQGopq8hwk_seJJeb6EPTBAJEFX6d2Mk3TiR6QfyMDHe8aWMQBLSwvwgphMY0h5V4OPuXK6P7dBCh5Wd09g0czWt-W1BbgB73TJOwF6_5VA0IoeK5a43RIkYZsmig6-wx_-6LToWHdAnrmc8Pvm4w1iWAJH2k64YgM_AkmqVIi1mdCKubnLNp0mhF4Hwtwlj3nTW9UxgljkwBYbT7rn9o43EA9M-HBEWIaT6QELnqQ_vYeC4qw3qBsaJ8OMM46qwpkan26ligLI2ULKmK1Nlx7MSMpSEmoHWqvvABo8fuX393gS7Mqcwt88PMEhioOm39z0wUlkzz4fEZBEGi1KkDS4KTe4ZDktOjIulCfXf5nI_RMOPFrAEkOXvFcoa1HelPORBAAX3f0QsZHvOEgJhL-kbdhuey0lOtrmP4QFGFmIRvc3pw7-FrqGqAiThN7TQUxOYoh8kZFImmrDMIsEwAkTWf-pWITD_IrmXpNq9bvtVDnNT7xN4lVwIRBuSa7ZCwRuxfLj4bNtgSxx_a9qNxuP95Fwk4QX7g2Jsg4WRAgYyAY2ieYjnU1Q8T61hgRwq68lhkY8DO8mMNLkWpcqNHgAiIzUXtXpS65XTBAv2kSJxSSaNpKkTMsgnJBENYxQWQYPxiBFHkYoMGj1PUslYt9K9wpy2H0GpqhBtLTmXbssIy62p_NsWOkoYTar8_hwMw7wYvHyNvWKk8Mc9Zm9pMWi_NypR8k44Gjp069KSjRqtERvDj8WgVbbWmKtTHh6jM-XTjBWW5QmJhiA1kRpEiICK6WrPnnHitLnvpDwGgi_nAZ7qj-pxgVN0aByx636IYpjm5r-5s7coPDgp1sTbZuX37GScvQqO0ntZTNiIWvyoFgKBq7SSkZkZmhNjkFV4BiP1lASgdsTf3vF-v7ao-zlFUFPgvOTstngsOTPUSB6eteUxKcDa7f5iJucVPNiHhlHbQl1ST41nknJuqwDor-5HrTK-_jMapCJ8rizLpbWvFxYgSLmlbY2f3029S8QOZcG7GWVIIoE8AUDewK05mH_QF6l09ZLjVQdoEMBm6AHOuhWG9X7Fc8lG9tW9JucPR7v8JqeDquaO_UFWemur0bVevaGCf2fjK8ByE1Fjt02PYxsYvKnw_fcy-C7-G28QtY6v6LwvDDGKgEs5IX6aTit7adhWxwidsI6c1UCuX4YMBpttPfJTLYEXvjqE7CGc4YQ26XLhBivdjSK5bpOXHj9CSJu_9WQmxSCIBsZbnL7Kk6XbSXxUxKvrCVr65CoFCUsKfIEW4ds3lSTXZilXq3CW6784pE6x1pVngVKHGUWmvj0ytmLCYsoLsu09mhtMLGnr_NskIU9F1RqeBFBDx5g-RscH85ZI_H0_r8BrZO3ljpQyWkCHIIHvY3kWrk2alO2dgE4sV0ILEKBbUfUo3244Br1C1SHRn998yZdd58pYhTCCgW3pqCAWpJGBWJ8LPUfw7KF9qKu-G19qowsWPwla8STu87l8UQUSqgcOSxGVXHwfKl1h6qMj0X5bho2D-weVXUYnhk3Q2iuxuwiAcom4Me4D-EM-tfcjHkBVUd0hpYVog1naqHYQz1G6nA2yBy5g7b-krZf4LvDU6QwcKzgRcqmcZ12pgZ5KlWLoGzTtA_ep1deSRdpiUbwg8KsITnOvrmtq7VTRq61dQi7d6FpwyF_vy0FwX2LvpEKv3MIDP4Gfbh_wh7qXi6DWxK7Qw46_UQMb4kzy3flCQawtqWSXcvPCn9iH9D1T0vLSLQBS_x-Vn3InBk8mK4IKa75kDx-utiS3JCewTi3oDa6TpprjehtqQ6E8rD5PGvQIb6Nt_qLWZ8bOvmI1873ZeFczGNAzpudKlP_hScdeK6bQjf2vGo6jBUDer49SEK7CCUikrPfr2emII6V1Vknw4ekpoqCrwJhC2jcOTx-OXGvmvEJKw_PRV0o28w-9BLG6ke1gObs84qkd9N5BuvyLgozcFRE2L9jJtY8iHjDUBGniqJIaO5yleax2YqZkcDtbQleCMuARBH56zH6XnVW389bp6aiJUqhYZDsfN5fkRwUyHGClAdQFVyUb9HMcSykixk47fH4t-xy-iVP-RDWB7s1yMKPQcJG_M_Pa1hd1XyuYg82XnkRoXknlRhNiEhf7qWLqOdSdZSK133D_uKiVOyyHM2KwZTXCl2znw1JxQxxbE2O9-yMdtk8PrSMfVwXe1zfyvjRAwaY5eu0sU1OXKSXYRuLAey78yMKWUZJfCgc9tgQJMP3tnU2ce4Sw9mBXGeobfIuFKGGXvFRpomvyL2m7m3neSfu3EdRv0llL_OB1ctGaEEu2A-Ac1gOtftrR98tkEUg-Guy6WN3uua0XOkM6nGaHn8Sl3lVul8kQL0ZaCKVOHwkF__YPyEJ63zktIfWOfDC4D1Yxh5kGhF7BRjxFA3yGRatF3WVdotM4OoX4GHHflidQ-dp6NgWJDoTgVtPiyHoTNFDevKa9iQ7dAMdhr5WFtMtd572CDPtEjTXXjsJhuDkjXBbRKueYp_DqfYtG22QSppmQt85DfVGZRxgSlsk2FiHdnDaJuUtvuqaLsb53Quu14zc17-z9GOunhqphZoYWDIX089HUutLjdn1LQ4qtbfzdzQaqcwCXJC-0co-vWzRe1_NfmpjyVduFdPh4Qd32tBwmosIYKjIxvmw_0Xx5HtbibrxjRYDNCqCBJMntqW2RqvIoP2AwzXAU9vLmDNYM4q6Y9VCmUGv7hlYVubGaRINhsg1UG6PavpUE0yyi4hbPtg4Kd740dpw48jGeFYMMW2fpr7F_DUHoHgS_2Ad5NLe9YtzcHIJggCqbxKUIO4k1f6xrNydGHEgTNdYuLnjDGd1nBxXZrfd8x2docIOQvDODLHyjefp6gyclmnz57S_HNEvraaEnjwRWh1O55sx6opqXbzEMBKdkENa3CyyVclv0L7kWNdll750iahSeblj1N4_sOvmXX70PAdjQ9zKLIWXuebiAPHp3Ltk3Y6IMYst1A7C84DI7K-ny6gqsxpQCtNf4bt8pCcHTjDcfLdrZP2djUtrkGX5rJh0dIdyltLI2LreEjKUko6VnS4M_V7Y5hTRVxgqn9Hf75BD6chTcUqpJCBRx-L_nCGo89_7bdEGfje0_RVyfoW0qYYWb9N5ARp_2xDucYy0nNDNlcOBKwTAHAe1nMIW0Od5GANDrFvtvUtS0BQYnUhoOcvUJb8jcHv91YTnHPxDF6Om82E_fxEJ7RWu6heMjaHp0Yy7djqZoO_F1N91yda7j8W8RzakF8BZhCOEj2yafabRmKlCkPPxyZa-MeX43j0f3BWWkyH_jxgfCkG8c2nNN6GpD4GaH_hqbbGspERmDcOiOoSjo8KbKhY-YSb6r6XfGVjVgkITYVWLbN-zA8UQfzFKTuBT194tgGtyJmBpMVgljO80dlsSVA-mF3y1WstG2PbRRiRTC_Z4JdztMOH03to-f2fCPm_UpcMBYwnv5I3ezC5M7xztOCh-34tk87jtvsJgD1UitxMHBBmRkrcXMX4LrZpsegoHlQTLePV3P_2DxHt6l7iHttHHNNViR9s6R_ymoa0rimplMngNccclLP6X4Z_Qq-YQZ06W1dQX7iXORz0XCTXfqKaq_jkQgzhWmJIEDJnNXznN8d6q_39kOiqcZUFRCZV4G2MqADh-WfMR6i-Gdqn9l5M-gCp4yze3BXhNubiCcnV7FXL5LSr_1OQP7bKaFBORzmW4fUzH8AUD5rYVI15ygwo7yhpOlDU-AlMwZlb6PxOyaS4yl5bFzwfZU23wBtrAU0JQZsMAA6IeWculrBAg4H2s3SYesug7GjH-EwqAtPBv9n1lWMlgdy041SQ820zT_dHlf7GXp8MnUq1sfzpVZtHo9uvvpEZ5n36gsMGgi6QPQYgYI036DAjpRMs5-J8XcACzPex3-StEYRx0lyUXho-je0Tksk7khkklQNOvxaEiC4RjGhVuFjxryXqs6KV88j-QicJ_p6ICNdSYXmyHpxsrHjpiCS6sxS3EjpsE1fW7Zlxa7cD7MToWq_-1DOO-ldmKACFz4ZOl1Wj7qW1Xgd8ZSx3mPwCH2J3hNtrkCWRgRkXc7m3zgj-MmH9py4emPzByEHTcpqNE__lRvc6e6eeUMyU7WJa6_IJDk49xA5ONVcw1qEmvgD5DI7BiSMM-gd2qpun9DefNiQXwqVlr91vM5A6vm1NKRDRiLODr0wCP68DayTY1UM5yDq3sGcuaYIZzqwM1uWd56PTHDNNtC1fkI5G-mcRTKx5flSianRwKzyzJjDoQIlg3SqkWFQ0J9UkoDPUGbcW3aKYGNAB_KO06zDsHOWDLrZjcHHATFp50803vl2pUS0mmxxWqrcFoYbortyDVe9q5Xght9HJF3cx-gnv3oPxndo7gWTEj7-yVKUL9FGasRguQc5UQlcZU4lOkvOUryc8TsTgN9MTQ8u2OgWQgzRqh2_evP5pyB90Z0DMjRgfjn5WjQaETnkkhMeml3CTiE_EAOUc1JHsH4QaToKEQqLchLRHDnF-sh1fTEumwZDNsenKyorHsH144QxpqyRMtAsviARPnpCxjfWQhVDctksmJmbKnF5r0OAwm89jvK7V0YfWlSTNoJIFoHuwafnqfyDLYscHp2zc9D_U2T-s9q6qg__Zu2YL8h41cUV2dsgNqV_21PZiEOZ-aev4J2Jotr5N18-gzWBID0YFaLQxoC2ir1SylAhrqhDlNbov1lzHJxGe0OpSDgqq8loVL5jRAYW9uc7sY0g14UFUQHRTjvZyjGG8oaVesY-EFzt2x_d5oLoHol9NrclrRZvRSKs5VsGk41R-4N1LOWnCR3031Skw8K6L2ddr3SwT34HxsXjzMt1yBAsDAqgAs-dEBTIealiPIyDT2RIRFplvsq3n4v_dzOxYCa65xhpiDj9tiqbdIize7GaYaxfBvwS0bpksY5tgi_sKururAJuAx2gZbo10wqXDJU0-4jn51-rSY8Xf_yn7x4COIhoGMC17QIHqM5QKqbije1OoF89_x6BvLYsLJKwWf8NmcMGDTNAckG1B8D7egpjtgeN1sSOGJ_3es3sADc9GilJOdSWEvpivPCF42bbtJgfvLNE8CLLCFowhF3gKyL5-Atg-dVXNBBecFtLEzUh5_NR8NhT9441iY8Q4guH-GTgc-hcfSnBFNYl5etgc3co8QSbagaUAOfMMSufFT9mOXvffdEtr5JqLKJGi5G7rBPtv0D3CDYCclySI4a-wNWa5a7fzWVe8qidLeb8tMdOC3aiLFWSwHDkVbbW-lDo4T--Ke2TOWiiB7JyANEpAAW9T4_wik5W29CF3JmhUO7pv237Bag98eJFDImFZ9mWIV8xbX2lDMIXx4SZ067E2u5O2O4I9wHyZpy8WVTpI4p85tKucXtRijRSnIvGUaqdScH1famqqcQJddvBuN1dXdXeUm22RO0gV9kksFPDL9fhvfblOI9ePd5l-4u0ydRa-bbTgr_5A7Fxs3gc3Kir6wM1xOygpYeIkeQNleE3OdngtbviHKzdoypH2xGApDx60QWpUjwppqmvcAWLFjs2QUubHihJ1SN7xBq_PTAIxPMHDPGsc7i9soRUpi_zha4RBa-VKhSrxAtZ1tzFw5XGbQXkTxS4cox20s1DlDmrinRkLWRYjMzwCopqb4a61ZMJCerokS8g11ue7nOqysHu5J9CF62dc4_9Izr8oZQn0wKkDecqxQaEEW-DaiZqPGoQalVmXliSUTLWcl07mU91yTRy7jH3Vt6QIIG04nOYLjvCOGouC410sxZcANHiopLf4ccl0s6T0k-Ea4Wa_0xFrsLaxHlQ_Cct490Ko2knNeqaGDLI19-ocJv3xKf2zrYG4L8Z47pKiKkOnEoUpbgNE9cSNj_E8aB0X7JjTshzjafXIiSXhAfjwNw9uxTMnAAA_x4kerP5I9uF2-1D31yPtAPRrsh-TAkV0yP1OtXuMHwrgvEOKzxEVBcVXvn31KEC0xBH6U0GdNjvaEIoZ2vadBNdm2UIy1E4tl0g5TuUbZs0s4hwinA1wrBVBelw5woYLbo1__vavbVwg5adRj71opEctX9zfHDS4Nx35RWDy_NEWP2fowaAWTvpPtbnkQgwXUmOo6udwB57zT6uC9QfLEi8sQgcfB9NS95aJK48KhhVhWomXjmGSzSVqRBEgLXoqNF7uVcu3VUNQFpPRWmDT-vdPg1r6dtR38AZ79MilwzELflISlcxiUpGCBapQuxydQoKPFBLRBmwbv1VhUD9QSmSJ4xRJ8s8fnlVjQJxBveI8WSQk6G9hL-099SASIBqtmkn5LuuQUZIouqxjN8SnT6N49e5YbVp4Hny9YIiAQGC2jxepWn_wsDaT3KG2OdKqpAScKN0jdYe8t6ALV3cwyo5p0JBKzlD32oIAFx7NQwN_XZoO-K-DnlzDhvx-d696OiVBdHkZsxDTLFssclfcBZRx_9Qkdu6oFMnCy9hn6yiKndz4dphdKVDDANOpL4xX4KMOwK2LP8DrOwNSeBXCTq71ptqDqUmBbkjOODiTdj9nU7s5mPLl1PP7Dogm3KmVLv9hjGJOuEvAdZ447fYzGBxKb4pRhm3sc2KqBh2M2P6ZST44GF4pdCIEuK1pgFx2MkK2xxSjjTbt4XZaeen_KLsJgtYJhP-8kDOrEX1qtFBoUXhdBDnNZpGzCfdU_W0Fcg91s1XLjInimQ6xdZeLue-Z1LCdzy8XHLYX5-rZWlUZwiFc-viR9sgNdRBZL-85XvwJg9XWzXb9jeB0O3bNAgNomnR6DwWiCOJAoO2D4O8tBzkKo8V6cpCvpHbo3gz3incbEe2KPe7RstC3M1gbt8sT_428H1-EnWorZnwASHIc8jKs-QJ-xaoOAAB79SMN2evhk86JPNRxUL214e7yUCVnfjqAymolYR9E6zlo1Fe1MqxeFfXv1fjKXbnUDEl64A-ooM_nbftOIxUJFBp0ZleYGCfEKO1iMWI4zLiGh5YCycMJpvWDvDqcsS9y5Bsg0vBBZmHy4CbhBG4u24n6GI00MkxOnNWxJ1cFgSA1SFecK0_BC7_UN_WFj2cXRqTnzgmwjL_MMYZ4NigFlMclAYm3EnWJqaN3YE1jTbtYRl1fFcIF1T1_4TASmYR2MvcYzbNX5oUbgMZJRSas0RBcmjb43RDhTJcDmO7FLs4AiOp0_CFpKmaCBdGbM_Tgycn6aMbKD7P64FbjvltbMYkJJPSJ2NDp-hguxV0j-y0RDk2lXvvUEReRCXUilp1koaAibkdxT15oYIh2BYuC7kn2FRCtIZPjGQX0e4Au5uB7zoof9RXBocF7gaoA9IukcVpXBPTvIKYrNnmWbPQTEE0huDXJELdP1mMNpLIag-f_qOjWKow12z01WfZB_yjpD9xc6h1fvBqbeEwWjOba04AmjcVs1bVn__UOwVKbXn4nWZRVem8WTV4Dr6BX9m_gQ9OkpaStCcOCdPryt4s7G5E0R3zIhe6DcWEKlm1zqtIQKfLVtxAcQqTfjgzM2E5zRU9fGGeIzUFbO2CVuCIee3MK-CQwRSd2c9jnlC5-5jcAIWFN19XO10PDDLQSP59JoszXIBUvPglvL1V6SZtYS75jwWHcBwBhaOfHzZCNLiotLDDqlmXGcy-1BVSCFZDp7tQpQL1LBAcS2v0DDovLKBhq-sl9vP8CklXQUZZlN_-w9tTmnDN8iWUBWY61jrg3qwfgtuR0lfT1Fze1gsMSvc_5HceS25SzKnltBHu6y6_i1YPMgJCglbbrsw4R_8AfqUZqiGzVYKvL4fPwBlKEIiV3KT34sEP4S1o45hqZg0YOKnzOkTo_BHi2KH8lq_jokb1i49JVPLD2UUgtDKNOpj8rSeG81loJpGjD5WYwZbTNxh7Ihx8ucuHwECD8yA"
+    }
+  ]
+}

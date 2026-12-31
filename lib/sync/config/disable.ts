@@ -48,7 +48,7 @@ async function resetSyncConfigState(mayDiscard: MayDiscard): Promise<boolean> {
   // never leave Trash deletes queued and unremembered behind a signed-out config.
   // The row is read here too. A copy read before the transaction could predate
   // a sign-in, and the signed-out row would then forget whose tasks these are.
-  return db.transaction('rw', [db.syncMetadata, db.syncQueue, db.syncHistory], async () => {
+  return db.transaction('rw', [db.syncMetadata, db.syncQueue, db.syncHistory, db.encryptionKeys], async () => {
     const current = (await db.syncMetadata.get('sync_config')) as PBSyncConfig | undefined;
     if (!current) return false;
     if (mayDiscard !== 'everything') {
@@ -83,8 +83,9 @@ async function resetSyncConfigState(mayDiscard: MayDiscard): Promise<boolean> {
     await rememberForResurrect(trashDeleteTaskIds(await db.syncQueue.toArray()));
     await db.syncQueue.clear();
 
-    // Clear sync history, for privacy on shared devices.
+    // Clear sync history and cached E2EE keys on sign-out, preserving e2ee_pin for downgrade detection.
     await db.syncHistory.clear();
+    await db.encryptionKeys.clear();
     return true;
   });
 }

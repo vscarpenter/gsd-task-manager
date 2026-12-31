@@ -118,3 +118,32 @@ describe("gsd_build_fresh_migrations", () => {
     }
   });
 });
+
+describe("gsd_tasks_row_count", () => {
+  it("reports 0 when data.db or tasks table does not exist", () => {
+    const empty = workDir();
+    expect(sh(`gsd_tasks_row_count "${empty}"`).stdout.trim()).toBe("0");
+
+    const noTasks = workDir();
+    makeDb(noTasks, "CREATE TABLE _params (id TEXT);");
+    expect(sh(`gsd_tasks_row_count "${noTasks}"`).stdout.trim()).toBe("0");
+  });
+
+  it("reports exact row count for empty and non-empty tasks tables", () => {
+    const zero = workDir();
+    makeDb(zero, "CREATE TABLE tasks (id TEXT);");
+    expect(sh(`gsd_tasks_row_count "${zero}"`).stdout.trim()).toBe("0");
+
+    const two = workDir();
+    makeDb(two, "CREATE TABLE tasks (id TEXT); INSERT INTO tasks VALUES ('a'), ('b');");
+    expect(sh(`gsd_tasks_row_count "${two}"`).stdout.trim()).toBe("2");
+  });
+
+  it("fails closed when data.db is unreadable", () => {
+    const dir = workDir();
+    writeFileSync(join(dir, "data.db"), "corrupt sqlite bytes ".repeat(40));
+    const result = sh(`gsd_tasks_row_count "${dir}"`);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain("FATAL");
+  });
+});

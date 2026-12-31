@@ -73,6 +73,54 @@ describe('PocketBase account lifecycle hooks', () => {
     expect(noContent).toHaveBeenCalledWith(204);
   });
 
+  it('also deletes rotation_staging, encrypted_tasks, user_vaults, and cohort rows before the user', () => {
+    const hooks = loadHooks();
+    const order: string[] = [];
+    const queries: string[] = [];
+    const user = { id: 'user-e2ee' };
+    const byCol: Record<string, Array<{ id: string }>> = {
+      tasks: [],
+      rotation_staging: [{ id: 'stage-1' }],
+      encrypted_tasks: [{ id: 'enc-1' }],
+      user_vaults: [{ id: 'vault-1' }],
+    };
+    const txApp = {
+      findRecordById: vi.fn(() => user),
+      findRecordsByFilter: vi.fn((col: string) => {
+        const next = byCol[col] ?? [];
+        byCol[col] = [];
+        return next;
+      }),
+      delete: vi.fn((record: { id: string }) => order.push(record.id)),
+      db: () => ({
+        newQuery: (sql: string) => {
+          queries.push(sql);
+          return { bind: () => ({ execute: () => undefined }), execute: () => undefined };
+        },
+      }),
+    };
+    const noContent = vi.fn(() => 'done');
+    const event = {
+      auth: user,
+      app: {
+        runInTransaction: (callback: (app: typeof txApp) => void) => callback(txApp),
+        db: () => ({
+          newQuery: (sql: string) => {
+            queries.push(sql);
+            return { execute: () => undefined };
+          },
+        }),
+      },
+      noContent,
+    };
+
+    expect(hooks.route().handler(event)).toBe('done');
+    expect(order).toEqual(['stage-1', 'enc-1', 'vault-1', 'user-e2ee']);
+    expect(queries.some((q) => q.includes('PRAGMA secure_delete = ON'))).toBe(true);
+    expect(queries.some((q) => q.includes('DELETE FROM _gsd_e2ee_cohort'))).toBe(true);
+    expect(queries.some((q) => q.includes('PRAGMA wal_checkpoint(TRUNCATE)'))).toBe(true);
+  });
+
   it('rechecks owner existence in the same transaction as task insertion', () => {
     const hooks = loadHooks();
     const txApp = {

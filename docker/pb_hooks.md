@@ -2,16 +2,22 @@
 
 ## Overview
 
-This directory holds the JavaScript hooks that the self-hosted PocketBase loads through `--hooksDir`. They encrypt task content at rest, guard the feedback collection, handle account deletion and session revocation, and route OAuth callbacks.
+This directory holds the JavaScript hooks that the self-hosted PocketBase loads through `--hooksDir`. They encrypt legacy task content at rest, enforce `GSD-E2EE-v1` vault/migration/DEK-rotation/encrypted-task contracts, guard the feedback collection, handle account deletion and session revocation, and route OAuth callbacks.
 
-Files that end in `.pb.js` register hooks. `encryption-core.js` and `oauth-web-redirect.js` are plain modules that the hooks load with `require`.
+Files that end in `.pb.js` register hooks. `encryption-core.js`, `oauth-web-redirect.js`, `task-write-contract.js`, `e2ee-common.js`, `e2ee-vault-contract.js`, `e2ee-migration-contract.js`, `e2ee-rotation-contract.js`, and `encrypted-task-write-contract.js` are plain modules that the hooks load with `require`.
 
 ## Interface
 
 ### Routes
 
-- `account_lifecycle.pb.js`: `routerAdd("DELETE", "/api/gsd/account", ...)` with `$apis.requireAuth("users")`. It returns 204.
-- `session_revoke.pb.js`: `routerAdd("DELETE", "/api/gsd/sessions", ...)` with `$apis.requireAuth("users")`. It returns 204.
+- `account_lifecycle.pb.js`: `routerAdd("DELETE", "/api/gsd/account", ...)` with `$apis.requireAuth("users")`. Deletes `tasks`, `rotation_staging`, `encrypted_tasks`, `user_vaults`, `_gsd_e2ee_cohort`, and the `users` record in one transaction with `PRAGMA secure_delete = ON`, then runs best-effort `PRAGMA wal_checkpoint(TRUNCATE)`. Returns 204.
+- `session_revoke.pb.js`: `routerAdd("DELETE", "/api/gsd/sessions", ...)` with `$apis.requireAuth("users")`. Returns 204.
+- `session_revoke_others.pb.js`: `routerAdd("POST", "/api/gsd/sessions/revoke-others", ...)` with `$apis.requireAuth("users")`. Refreshes `tokenKey`, returns `{ token }` for the caller's session, and disconnects other SSE clients.
+- `task_conditional_writes.pb.js`: `PATCH` and `DELETE /api/gsd/tasks/{id}` with `$apis.requireAuth("users")`. Rejects with `403` (`code: "e2ee_required"`) once the user has a vault or when `GSD_E2EE_ONLY=true`.
+- `e2ee_vault.pb.js`: `GET/POST/PATCH /api/gsd/e2ee/vault`, `POST /api/gsd/e2ee/defer`, and `POST /api/gsd/e2ee/vault/reset` with `$apis.requireAuth("users")`.
+- `e2ee_migration.pb.js`: `GET /api/gsd/e2ee/migration-source`, `POST /api/gsd/e2ee/migrate-batch`, `POST /api/gsd/e2ee/finalize-migration`, and `POST /api/gsd/e2ee/abort-migration` with `$apis.requireAuth("users")`.
+- `e2ee_rotation.pb.js`: `POST /api/gsd/e2ee/rotation/start`, `GET /api/gsd/e2ee/rotation/source`, `POST /api/gsd/e2ee/rotation/batch`, `POST /api/gsd/e2ee/rotation/finalize`, and `POST /api/gsd/e2ee/rotation/abort` with `$apis.requireAuth("users")`.
+- `encrypted_task_writes.pb.js`: `PATCH/DELETE /api/gsd/encrypted-tasks/{id}` and `DELETE /api/gsd/e2ee/tasks` with `$apis.requireAuth("users")`.
 - `feedback_controls.pb.js`: `routerAdd("GET", "/api/gsd/feedback-controls", ...)` with `$apis.requireSuperuserAuth()`. It returns a JSON status object with `hookVersion`, `ready`, `accepting`, `rateLimit`, `quotaLimit`, `recordCount`, `retentionDays`, and the log settings.
 - `oauth_web_redirect.pb.js`: `routerAdd("GET", "/api/gsd/oauth-callback", ...)` and the same path for `POST`. Neither has auth middleware. Each returns a 303 redirect.
 - `oauth_realtime_redirect_block.pb.js`: `routerUse(...)`. It throws `NotFoundError` for `/api/oauth2-redirect` and `/api/oauth2-redirect/`.
@@ -19,6 +25,8 @@ Files that end in `.pb.js` register hooks. `encryption-core.js` and `oauth-web-r
 ### Record and lifecycle hooks
 
 - `tasks_encryption.pb.js`: `onRecordCreate`, `onRecordUpdate`, and `onRecordEnrich` on `tasks`.
+- `e2ee_guard.pb.js`: `onBootstrap` (enables `PRAGMA secure_delete = ON` and ensures `_gsd_e2ee_cohort`), `onRecordsListRequest`/`onRecordViewRequest`/`onRecordCreateRequest`/`onRecordUpdateRequest`/`onRecordDeleteRequest`/`onRecordCreateExecute`/`onRecordUpdateExecute` on `tasks`, plus `onRealtimeSubscribeRequest` and `onRealtimeMessageSend`.
+- `encrypted_task_writes.pb.js`: `onRecordCreateRequest` and `onRecordCreateExecute` on `encrypted_tasks`.
 - `account_lifecycle.pb.js`: `onRecordCreateExecute` on `tasks`.
 - `feedback_controls.pb.js`: `onRecordCreateRequest` and `onRecordCreateExecute` on `feedback`, plus `cronAdd("gsd-feedback-retention", "17 3 * * *", ...)`.
 - `migration_cleanup.pb.js`: `onBootstrap`.
@@ -33,6 +41,8 @@ Files that end in `.pb.js` register hooks. `encryption-core.js` and `oauth-web-r
 ### Environment variables
 
 - `GSD_TASKS_ENC_KEY`: `tasks_encryption.pb.js` reads it in every callback.
+- `GSD_E2EE_ONLY`: `e2ee_guard.pb.js`, `task_conditional_writes.pb.js`, and `e2ee_vault.pb.js` read it to enforce E2EE-only mode.
+- `GSD_E2EE_ENROLL_ENABLED`, `GSD_E2EE_ALLOWLIST_IDS`, `GSD_E2EE_DEFAULT_NEW_ACCOUNTS_AFTER`: `e2ee_vault.pb.js` reads them to control phased E2EE enrollment and server-authoritative `accountMode`.
 - `GSD_WEB_OAUTH_CALLBACK_URL`: `oauth_web_redirect.pb.js` reads it. The default is `/auth/callback/`.
 
 ## Invariants

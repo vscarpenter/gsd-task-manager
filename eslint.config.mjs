@@ -66,6 +66,7 @@ const config = [
             "docker/pb_hooks/**/*.js",
             "docker/pb_migrations/**/*.js",
             "docker/pb_fresh_migrations/**/*.js",
+            "docker/pb_hosted_migrations/**/*.js",
         ],
         rules: {
             "@typescript-eslint/no-require-imports": "off",
