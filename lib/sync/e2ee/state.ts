@@ -52,11 +52,28 @@ export function getE2eeSnapshot(): E2EESnapshot {
   return currentSnapshot;
 }
 
+export async function handleCrossTabE2eeBroadcast(
+  msg: { type: string; ownerId: string | null },
+): Promise<EvaluatedVaultState | null> {
+  const ownerId = msg.ownerId ?? currentSnapshot.ownerId;
+  clearMemoryDekCache();
+  if (!ownerId) {
+    for (const cb of listeners) cb();
+    return null;
+  }
+  try {
+    return await evaluateVaultState(ownerId);
+  } catch {
+    for (const cb of listeners) cb();
+    return null;
+  }
+}
+
 export function subscribeE2eeState(listener: () => void): () => void {
   listeners.add(listener);
   if (!stopBroadcast) {
-    stopBroadcast = listenE2eeBroadcast(() => {
-      for (const cb of listeners) cb();
+    stopBroadcast = listenE2eeBroadcast((msg) => {
+      void handleCrossTabE2eeBroadcast(msg);
     });
   }
   return () => {

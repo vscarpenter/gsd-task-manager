@@ -64,7 +64,10 @@ export async function getTaskStats(config: GsdConfig): Promise<TaskStats> {
     const allTasks = records.filter(t => !t.saved_at);
     const activeTasks = allTasks.filter(t => !t.completed);
     const completedTasks = allTasks.filter(t => t.completed);
-    const dates = allTasks.map(t => t.client_updated_at || t.updated).filter(Boolean).sort();
+    const dates = allTasks
+      .map(t => t.client_updated_at || t.updated)
+      .filter((d): d is string => Boolean(d))
+      .sort((a, b) => a.localeCompare(b));
 
     return {
       totalTasks: allTasks.length,

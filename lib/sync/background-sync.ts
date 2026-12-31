@@ -14,6 +14,16 @@ import { createLogger } from '@/lib/logger';
 import { SYNC_CONFIG } from '@/lib/constants/sync';
 
 const logger = createLogger('SYNC_ENGINE');
+const E2EE_BROADCAST_CHANNEL = 'gsd-e2ee-state';
+
+type SyncTrigger = 'initial' | 'periodic' | 'debounced' | 'visibility' | 'online';
+
+function shouldRefreshPausedVault(state: string, trigger: SyncTrigger): boolean {
+    if (trigger === 'debounced') return false;
+    if (document.hidden && trigger === 'periodic') return false;
+    if (state === 'migrating' || state === 'rotating') return true;
+    return state === 'locked' && trigger === 'visibility';
+}
 
 export class BackgroundSyncManager {
     private syncInterval: NodeJS.Timeout | null = null;
@@ -24,6 +34,7 @@ export class BackgroundSyncManager {
 
     private visibilityChangeHandler: (() => void) | null = null;
     private onlineHandler: (() => void) | null = null;
+    private e2eeBroadcastChannel: BroadcastChannel | null = null;
     private config: BackgroundSyncConfig | null = null;
 
     async start(config: BackgroundSyncConfig, _deviceId?: string): Promise<void> {
@@ -54,6 +65,8 @@ export class BackgroundSyncManager {
         if (config.syncOnOnline) {
             this.setupOnlineListener();
         }
+
+        this.setupE2eeBroadcastListener();
 
         setTimeout(() => {
             if (this.isActive) {
@@ -88,6 +101,11 @@ export class BackgroundSyncManager {
         if (this.onlineHandler) {
             window.removeEventListener('online', this.onlineHandler);
             this.onlineHandler = null;
+        }
+
+        if (this.e2eeBroadcastChannel) {
+            this.e2eeBroadcastChannel.close();
+            this.e2eeBroadcastChannel = null;
         }
 
         logger.debug('Background sync stopped and cleaned up');
@@ -144,19 +162,51 @@ export class BackgroundSyncManager {
         window.addEventListener('online', this.onlineHandler);
     }
 
-    private async refreshTransitioningVaultIfNeeded(
-        trigger: 'initial' | 'periodic' | 'debounced' | 'visibility' | 'online'
-    ): Promise<void> {
-        if (trigger === 'debounced' || (document.hidden && trigger === 'periodic')) return;
+    private setupE2eeBroadcastListener(): void {
+        if (typeof BroadcastChannel === 'undefined') return;
+        try {
+            const channel = new BroadcastChannel(E2EE_BROADCAST_CHANNEL);
+            channel.onmessage = (event: MessageEvent<{ type?: string; ownerId?: string | null }>) => {
+                if (!this.isActive || !event.data || typeof event.data.type !== 'string') return;
+                void this.handleE2eeBroadcast({
+                    type: event.data.type,
+                    ownerId: event.data.ownerId ?? null,
+                });
+            };
+            this.e2eeBroadcastChannel = channel;
+        } catch {
+            // BroadcastChannel may be blocked in restricted origins.
+        }
+    }
+
+    private async handleE2eeBroadcast(msg: { type: string; ownerId: string | null }): Promise<void> {
+        const wasPaused = isRuntimeE2eePaused();
+        try {
+            const { handleCrossTabE2eeBroadcast } = await import('./e2ee/state');
+            await handleCrossTabE2eeBroadcast(msg);
+            if (this.isActive && wasPaused && !isRuntimeE2eePaused()) {
+                this.lastSyncTimestamp = Date.now();
+                await getSyncCoordinator().requestSync('auto');
+            }
+        } catch (error) {
+            logger.debug('Cross-tab E2EE broadcast refresh failed', {
+                type: msg.type,
+                error: error instanceof Error ? error.message : String(error),
+            });
+        }
+    }
+
+    private async refreshTransitioningVaultIfNeeded(trigger: SyncTrigger): Promise<void> {
         const snap = getRuntimeE2eeSnapshot();
-        if (!snap.ownerId || (snap.state !== 'migrating' && snap.state !== 'rotating')) return;
+        if (!snap.ownerId || !shouldRefreshPausedVault(snap.state, trigger)) return;
         const now = Date.now();
         if (now - this.lastSyncTimestamp < this.MIN_SYNC_INTERVAL_MS) return;
-        this.lastSyncTimestamp = now;
         try {
             const { evaluateVaultState } = await import('./e2ee/state');
             await evaluateVaultState(snap.ownerId);
+            if (isRuntimeE2eePaused()) this.lastSyncTimestamp = now;
         } catch (error) {
+            this.lastSyncTimestamp = now;
             logger.debug('Paused E2EE vault refresh failed', {
                 trigger,
                 error: error instanceof Error ? error.message : String(error),
@@ -164,9 +214,7 @@ export class BackgroundSyncManager {
         }
     }
 
-    private async performSyncIfNeeded(
-        trigger: 'initial' | 'periodic' | 'debounced' | 'visibility' | 'online'
-    ): Promise<void> {
+    private async performSyncIfNeeded(trigger: SyncTrigger): Promise<void> {
         if (!navigator.onLine) {
             logger.debug('Skipping sync: offline', { trigger });
             return;

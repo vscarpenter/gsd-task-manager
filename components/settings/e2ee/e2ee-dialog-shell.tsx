@@ -32,6 +32,9 @@ export function E2eeDialogShell({ open, title, subtitle, onClose, busy = false, 
 				aria-label={title}
 				className="w-full max-w-md rounded-lg border border-card-border bg-card p-6 shadow-[var(--shadow-lg)] space-y-4"
 				onClick={(e) => e.stopPropagation()}
+				onKeyDown={(e) => {
+					if (e.key === "Escape" && !busy) onClose();
+				}}
 			>
 				<DialogTitleRow title={title} subtitle={subtitle} busy={busy} onClose={onClose} />
 				{children}
