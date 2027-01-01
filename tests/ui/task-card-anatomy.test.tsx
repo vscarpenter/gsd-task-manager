@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { createMockTask } from "@/tests/fixtures";
 import { TaskCard } from "@/components/task-card/index";
@@ -80,7 +80,15 @@ function renderCard(taskOverrides?: Partial<TaskRecord>, allTasks?: TaskRecord[]
 // ---------------------------------------------------------------------------
 
 describe("TaskCard anatomy — four-pigment language", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-07-15T12:00:00.000Z"));
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
   it("renders a quadrant accent spine colored by the task's quadrant", () => {
     // q3 = urgent, not important → ochre (--q3)
