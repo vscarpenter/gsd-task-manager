@@ -1,6 +1,6 @@
 {
   "owner": "GSD Task Manager maintainers",
-  "deadline": "2026-12-31",
+  "deadline": "2027-12-31",
   "policy": "Remaining exceptions may only decrease. Resolve or explicitly renew this contract before the deadline.",
   "maximumRemainingViolations": {
     "complexity": 30,
