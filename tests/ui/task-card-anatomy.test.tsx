@@ -148,14 +148,20 @@ describe("TaskCard anatomy — four-pigment language", () => {
   // otherwise need. It now sits in the footer row, the column where a reader
   // already scans for dates.
   it("states overdue as a footer chip carrying the day count and the due date", () => {
-    const twoDaysAgo = new Date(Date.now() - 2 * 86_400_000).toISOString();
-    renderCard({ dueDate: twoDaysAgo, completed: false });
-    const chip = screen.getByTestId("task-card-overdue-chip");
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2027-06-15T12:00:00.000Z"));
+    try {
+      const twoDaysAgo = new Date(Date.now() - 2 * 86_400_000).toISOString();
+      renderCard({ dueDate: twoDaysAgo, completed: false });
+      const chip = screen.getByTestId("task-card-overdue-chip");
 
-    expect(screen.getByTestId("task-card-actions")).toContainElement(chip);
-    expect(chip).toHaveTextContent(/^2d overdue · \w{3} \d{1,2}$/);
-    expect(chip.className).toContain("bg-status-overdue-muted");
-    expect(chip.className).toContain("text-status-overdue-ink");
+      expect(screen.getByTestId("task-card-actions")).toContainElement(chip);
+      expect(chip).toHaveTextContent(/^2d overdue · \w{3} \d{1,2}$/);
+      expect(chip.className).toContain("bg-status-overdue-muted");
+      expect(chip.className).toContain("text-status-overdue-ink");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   // A mistyped year (1900 for 2026) read as "46319d overdue · Jan 1", which

@@ -14,11 +14,19 @@ const {
   mockGetPendingCount,
   mockSubscribe,
   mockUnsubscribe,
+  mockIsRuntimeE2eePaused,
+  mockGetRuntimeE2eeSnapshot,
+  mockHandleCrossTabE2eeBroadcast,
+  mockEvaluateVaultState,
 } = vi.hoisted(() => ({
   mockRequestSync: vi.fn().mockResolvedValue({ success: true }),
   mockGetPendingCount: vi.fn().mockResolvedValue(0),
   mockSubscribe: vi.fn().mockResolvedValue(undefined),
   mockUnsubscribe: vi.fn(),
+  mockIsRuntimeE2eePaused: vi.fn(),
+  mockGetRuntimeE2eeSnapshot: vi.fn(),
+  mockHandleCrossTabE2eeBroadcast: vi.fn().mockResolvedValue(undefined),
+  mockEvaluateVaultState: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock("@/lib/sync/sync-coordinator", () => ({
@@ -32,6 +40,17 @@ vi.mock("@/lib/sync/queue", () => ({
 vi.mock("@/lib/sync/pb-realtime", () => ({
   subscribe: mockSubscribe,
   unsubscribe: mockUnsubscribe,
+}));
+
+vi.mock("@/lib/sync/e2ee-runtime", () => ({
+  E2EE_TAB_ID: "this-tab",
+  getRuntimeE2eeSnapshot: mockGetRuntimeE2eeSnapshot,
+  isRuntimeE2eePaused: mockIsRuntimeE2eePaused,
+}));
+
+vi.mock("@/lib/sync/e2ee/state", () => ({
+  handleCrossTabE2eeBroadcast: mockHandleCrossTabE2eeBroadcast,
+  evaluateVaultState: mockEvaluateVaultState,
 }));
 
 vi.mock("@/lib/logger", () => ({
@@ -58,6 +77,32 @@ import {
   getBackgroundSyncManager,
 } from "@/lib/sync/background-sync";
 
+type E2eeBroadcastMessage = { type?: string; ownerId?: string | null; senderId?: string };
+type CapturedBroadcastChannel = {
+  name: string;
+  onmessage: ((event: MessageEvent<E2eeBroadcastMessage>) => void) | null;
+  close: ReturnType<typeof vi.fn>;
+};
+
+let broadcastChannels: CapturedBroadcastChannel[] = [];
+
+function installBroadcastChannelStub(): void {
+  class TestBroadcastChannel implements CapturedBroadcastChannel {
+    onmessage: ((event: MessageEvent<E2eeBroadcastMessage>) => void) | null = null;
+    close = vi.fn();
+
+    constructor(public name: string) {
+      broadcastChannels.push(this);
+    }
+  }
+
+  Object.defineProperty(globalThis, "BroadcastChannel", {
+    value: TestBroadcastChannel,
+    writable: true,
+    configurable: true,
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -66,6 +111,10 @@ describe("BackgroundSyncManager", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.clearAllMocks();
+    broadcastChannels = [];
+    installBroadcastChannelStub();
+    mockIsRuntimeE2eePaused.mockReturnValue(false);
+    mockGetRuntimeE2eeSnapshot.mockReturnValue({ state: "plaintext", ownerId: null });
 
     // Stub navigator.onLine
     Object.defineProperty(navigator, "onLine", {
@@ -171,6 +220,64 @@ describe("BackgroundSyncManager", () => {
     await vi.advanceTimersByTimeAsync(60_000);
 
     expect(mockRequestSync).toHaveBeenCalledWith("auto");
+
+    manager.stop();
+  });
+
+  it("requests sync immediately when another tab broadcast unlocks a paused E2EE vault", async () => {
+    const manager = new BackgroundSyncManager();
+    let paused = true;
+    mockIsRuntimeE2eePaused.mockImplementation(() => paused);
+    mockHandleCrossTabE2eeBroadcast.mockImplementation(async () => {
+      paused = false;
+    });
+
+    await manager.start({
+      enabled: true,
+      intervalMinutes: 5,
+      syncOnFocus: false,
+      syncOnOnline: false,
+      debounceAfterChangeMs: 500,
+    });
+
+    expect(broadcastChannels).toHaveLength(1);
+    broadcastChannels[0].onmessage?.({
+      data: { type: "vault-unlocked", ownerId: "user-1", senderId: "other-tab" },
+    } as MessageEvent<E2eeBroadcastMessage>);
+
+    await vi.waitFor(() => {
+      expect(mockHandleCrossTabE2eeBroadcast).toHaveBeenCalledWith({
+        type: "vault-unlocked",
+        ownerId: "user-1",
+        senderId: "other-tab",
+      });
+      expect(mockRequestSync).toHaveBeenCalledWith("auto");
+    });
+
+    manager.stop();
+  });
+
+  it("ignores this tab's own E2EE broadcast to keep the in-memory session intact", async () => {
+    const manager = new BackgroundSyncManager();
+    mockIsRuntimeE2eePaused.mockReturnValue(true);
+
+    await manager.start({
+      enabled: true,
+      intervalMinutes: 5,
+      syncOnFocus: false,
+      syncOnOnline: false,
+      debounceAfterChangeMs: 500,
+    });
+
+    expect(broadcastChannels).toHaveLength(1);
+    broadcastChannels[0].onmessage?.({
+      data: { type: "vault-unlocked", ownerId: "user-1", senderId: "this-tab" },
+    } as MessageEvent<E2eeBroadcastMessage>);
+
+    await Promise.resolve();
+
+    expect(mockHandleCrossTabE2eeBroadcast).not.toHaveBeenCalled();
+    expect(mockRequestSync).not.toHaveBeenCalled();
 
     manager.stop();
   });
